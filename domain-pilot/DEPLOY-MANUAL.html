@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Pilot · 完整部署手册</title>
+<style>
+  :root {
+    --ink: #0f172a; --sub: #475569; --muted: #64748b; --line: #e2e8f0;
+    --paper: #ffffff; --bg: #f6f8fb;
+    --green: #16a34a; --green-soft: #dcfce7;
+    --blue: #2563eb; --blue-soft: #dbeafe;
+    --amber: #d97706; --amber-soft: #fef3c7;
+    --red: #dc2626; --red-soft: #fee2e2;
+    --cf: #f6821f; --cf-soft: #fff3e6;
+    --code: #0b1220; --code-2: #111c2e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.78;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3, h4 { line-height: 1.32; margin: 0; }
+  code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 12.8px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; color: inherit; }
+
+  .hero {
+    position: relative; overflow: hidden; padding: 58px 24px 52px;
+    background: radial-gradient(800px 400px at 86% -10%, rgba(246,130,31,.28), transparent 62%),
+                radial-gradient(600px 380px at 4% 20%, rgba(37,99,235,.18), transparent 65%),
+                linear-gradient(135deg, #0b1220, #111c2e);
+    color: #f8fafc;
+  }
+  .hero-inner { max-width: 1060px; margin: 0 auto; position: relative; z-index: 1; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    border: 1px solid rgba(246,130,31,.45); border-radius: 999px;
+    background: rgba(246,130,31,.12); color: #ffd9b3; font-size: 12.5px; font-weight: 600;
+  }
+  .hero h1 { margin-top: 16px; font-size: 34px; letter-spacing: -.6px; }
+  .hero p { margin: 12px 0 0; max-width: 760px; color: #cbd5e1; font-size: 15.5px; }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .hero-meta span {
+    padding: 6px 12px; border: 1px solid rgba(148,163,184,.3); border-radius: 8px;
+    background: rgba(15,23,42,.5); color: #e2e8f0; font-size: 12.5px;
+  }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 30px 24px 80px; }
+  .toc {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px;
+    margin: 0 0 30px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper);
+  }
+  .toc a {
+    display: block; padding: 8px 10px; border-radius: 8px; color: var(--sub);
+    font-size: 13.5px; border: 1px solid transparent;
+  }
+  .toc a:hover { background: #f1f5f9; border-color: var(--line); text-decoration: none; }
+  .toc b { color: var(--ink); font-weight: 650; }
+
+  section { margin: 0 0 34px; padding: 26px 26px 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+  section > h2 { font-size: 21px; letter-spacing: -.3px; }
+  section > h2 .num {
+    display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px;
+    border-radius: 8px; background: #0f172a; color: #fff; font-size: 14px; vertical-align: 2px;
+  }
+  section > .lead { margin: 10px 0 0; color: var(--sub); }
+  h3 { margin: 24px 0 8px; font-size: 16.5px; }
+  h4 { margin: 18px 0 6px; font-size: 14.5px; color: var(--sub); }
+  p { margin: 8px 0; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 14px 0 0; }
+  .steps > li {
+    position: relative; padding: 0 0 18px 40px; margin: 0;
+    border-left: 2px dashed var(--line);
+  }
+  .steps > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  .steps > li::before {
+    counter-increment: s; content: counter(s);
+    position: absolute; left: -15px; top: 0; width: 28px; height: 28px;
+    display: grid; place-items: center; border-radius: 50%;
+    background: var(--cf); color: #fff; font-size: 13px; font-weight: 700;
+  }
+  .steps > li > b { display: block; font-size: 15.5px; margin-bottom: 2px; }
+
+  pre {
+    margin: 10px 0; padding: 14px 16px; border-radius: 10px; overflow-x: auto;
+    background: var(--code); color: #e2e8f0; font-size: 13px; line-height: 1.7;
+  }
+  pre .c { color: #94a3b8; }
+  pre .k { color: #7dd3fc; }
+  pre .s { color: #86efac; }
+
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+  th, td { padding: 9px 11px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; font-weight: 650; font-size: 13px; color: var(--sub); }
+  td code { font-size: 12.2px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 5px; font-size: 11.5px; font-weight: 700; }
+  .tag.req { background: var(--red-soft); color: var(--red); }
+  .tag.opt { background: #f1f5f9; color: var(--muted); }
+
+  .note { margin: 14px 0; padding: 13px 15px; border-radius: 10px; border-left: 4px solid var(--blue); background: var(--blue-soft); }
+  .note.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+  .note.ok { border-left-color: var(--green); background: var(--green-soft); }
+  .note.danger { border-left-color: var(--red); background: var(--red-soft); }
+  .note b { display: block; margin-bottom: 2px; }
+  .note p { margin: 4px 0 0; }
+
+  .path { display: inline-block; padding: 2px 8px; border-radius: 6px; background: #f1f5f9; border: 1px solid var(--line); font-size: 13px; }
+  .kbd { display: inline-block; padding: 1px 6px; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 5px; background: #fff; font-size: 12px; font-family: inherit; }
+  .check { list-style: none; padding-left: 0; }
+  .check li { position: relative; padding-left: 26px; }
+  .check li::before { content: "☐"; position: absolute; left: 2px; top: 0; color: var(--muted); font-size: 15px; }
+  footer { color: var(--muted); font-size: 12.5px; text-align: center; padding: 0 24px 40px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <span class="badge">部署手册 · 适用于 build 2026.12.13.2</span>
+    <h1>Domain Pilot 完整部署手册</h1>
+    <p>域名管理看板，Cloudflare Workers + D1。本手册覆盖「纯面板单文件部署」（最常用）与「命令行部署」两条路线，以及数据库升级、密钥配置、验证、升级与排错。</p>
+    <div class="hero-meta">
+      <span>单文件：single-file-worker.js（约 285 KB）</span>
+      <span>D1 绑定名：DB</span>
+      <span>数据库名：domain-pilot-db</span>
+      <span>迁移文件：002 ~ 008</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <nav class="toc">
+    <a href="#prep"><b>一、部署前准备</b></a>
+    <a href="#dashboard"><b>二、纯面板部署（推荐）</b></a>
+    <a href="#cli"><b>三、命令行部署</b></a>
+    <a href="#db"><b>四、数据库结构与升级</b></a>
+    <a href="#secrets"><b>五、密钥一览</b></a>
+    <a href="#verify"><b>六、部署后验证</b></a>
+    <a href="#upgrade"><b>七、以后如何升级</b></a>
+    <a href="#ops"><b>八、功能与运维要点</b></a>
+    <a href="#faq"><b>九、常见问题排查</b></a>
+    <a href="#rollback"><b>十、回滚</b></a>
+  </nav>
+
+  <!-- ============ 一 ============ -->
+  <section id="prep">
+    <h2><span class="num">1</span>部署前准备</h2>
+    <p class="lead">只需要一个 Cloudflare 账号，其余都是可选的增强项。</p>
+
+    <h3>必需</h3>
+    <table>
+      <tr><th>项目</th><th>说明</th></tr>
+      <tr><td>Cloudflare 账号</td><td>免费版即可（Workers + D1 都有免费额度）</td></tr>
+      <tr><td>管理员密码</td><td>自己定，登录后台用。建议 12 位以上</td></tr>
+      <tr><td>会话密钥</td><td>随机串，用于签名登录 Cookie。生成方式见下</td></tr>
+    </table>
+
+    <h3>可选（按需）</h3>
+    <ul>
+      <li><b>Cloudflare API 令牌</b>：同步解析记录、读边缘证书到期日、写入解析。多账号用 <code>CF_API_TOKENS</code> 一次配多个。</li>
+      <li><b>证书兜底接口</b>：不配也能用（走公共接口），但有每日次数限制；批量检测前建议配 <code>SSL_CHECK_API_KEY</code>。</li>
+      <li><b>DNSPod / 阿里云 DNS 密钥</b>：只在你用这两家解析时才需要。</li>
+    </ul>
+
+    <h3>生成会话密钥</h3>
+    <pre><code><span class="c"># macOS / Linux</span>
+openssl rand -hex 32
+
+<span class="c"># Windows PowerShell</span>
+-join ((1..32) | ForEach-Object { '{0:x2}' -f (Get-Random -Max 256) })</code></pre>
+    <div class="note warn"><b>密钥只放在 Worker 的「密钥 / Secret」里</b><p>不要写进 <code>wrangler.toml</code>、不要提交到 Git。</p></div>
+  </section>
+
+  <!-- ============ 二 ============ -->
+  <section id="dashboard">
+    <h2><span class="num">2</span>纯面板部署（推荐，单文件）</h2>
+    <p class="lead">全程浏览器点鼠标，不需要安装任何命令行工具。核心思路：建库 → 建表 → 建 Worker → 绑库 → 配密钥 → 粘贴单文件代码。</p>
+
+    <ol class="steps">
+      <li>
+        <b>创建 D1 数据库</b>
+        <p>控制台左侧 <span class="path">Workers 和 Pages</span> → <span class="path">D1</span> → <span class="path">创建数据库</span>，名称填 <code>domain-pilot-db</code>（其它名字也行，但后面绑定时要选对）。</p>
+      </li>
+      <li>
+        <b>初始化表结构</b>
+        <p>点进刚建的库 → 顶部切到 <span class="path">Console / 控制台</span> → 把项目里的 <code>schema.sql</code> <b>全文</b>粘贴进去 → <span class="path">执行 / Execute</span>。</p>
+        <div class="note"><b>schema.sql 自带 5 条示例数据</b><p>只是方便你先看到效果，正式用之前清空：<br><code>DELETE FROM domains;</code></p></div>
+      </li>
+      <li>
+        <b>创建 Worker</b>
+        <p><span class="path">Workers 和 Pages</span> → <span class="path">创建应用程序</span> → 选 <span class="path">Hello World</span> 起步 → 命名（建议 <code>domain-pilot</code>）→ 部署。名称会成为默认域名的一部分。</p>
+      </li>
+      <li>
+        <b>绑定 D1 数据库</b>
+        <p>进入 Worker → <span class="path">设置 / Settings</span> → <span class="path">绑定 / Bindings</span> → <span class="path">添加</span> → 类型选 <span class="path">D1 数据库</span> →</p>
+        <ul>
+          <li>变量名：<code>DB</code>（<b>必须叫这个</b>，代码里写死的）</li>
+          <li>数据库：选第 1 步建的那个</li>
+        </ul>
+        <p>保存后会自动生成一次部署。</p>
+      </li>
+      <li>
+        <b>配置密钥</b>
+        <p><span class="path">设置</span> → <span class="path">变量和密钥 / Variables and Secrets</span> → 逐个 <span class="path">添加</span>，类型一律选 <b>密钥 / Secret</b>（不要选「文本」，明文变量会暴露在面板和配置文件里）。</p>
+        <p>必填两个：<code>ADMIN_PASSWORD</code>、<code>SESSION_SECRET</code>；其余见<a href="#secrets">第五节</a>。</p>
+        <div class="note danger"><b>密钥名区分大小写</b><p>必须是全大写加下划线，例如 <code>CF_API_TOKENS</code>，不能写成 <code>cf_api_tokens</code>。</p></div>
+      </li>
+      <li>
+        <b>粘贴单文件代码</b>
+        <p>Worker 页面右上角 <span class="path">编辑代码 / Edit code</span> → 在编辑器里 <span class="kbd">Ctrl</span>+<span class="kbd">A</span> 全选 → <span class="kbd">Delete</span> 删空 → 打开本地 <code>single-file-worker.js</code> 全选复制 → 粘贴 → 右上角 <span class="path">部署 / Deploy</span>。</p>
+        <ul>
+          <li>文件约 285 KB，<b>必须整份粘贴</b>，漏了尾部会报语法错误</li>
+          <li>粘贴不会影响已有的绑定、密钥和自定义域名</li>
+          <li>单文件版已经内联了页面资源，<b>不需要</b>再配静态资源绑定</li>
+        </ul>
+      </li>
+      <li>
+        <b>打开并登录</b>
+        <p>访问 <code>https://&lt;你的Worker名&gt;.workers.dev</code>，用第 5 步设置的 <code>ADMIN_PASSWORD</code> 登录。</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ============ 三 ============ -->
+  <section id="cli">
+    <h2><span class="num">3</span>命令行部署（wrangler）</h2>
+    <p class="lead">适合能装 Node 的同学。命令行方式用的是 <code>worker.js</code> + <code>public/</code> 目录（需要静态资源绑定），不是单文件。</p>
+
+    <pre><code><span class="c"># 1. 安装并登录</span>
+npm i -g wrangler
+wrangler login
+
+<span class="c"># 2. 创建数据库，把返回的 database_id 填进 wrangler.toml</span>
+wrangler d1 create domain-pilot-db
+
+<span class="c"># 3. 初始化表结构与示例数据</span>
+wrangler d1 execute domain-pilot-db --remote --file=./schema.sql
+
+<span class="c"># 4. 设置密钥（会提示输入值）</span>
+wrangler secret put ADMIN_PASSWORD
+wrangler secret put SESSION_SECRET
+wrangler secret put CF_API_TOKEN        <span class="c"># 可选</span>
+wrangler secret put CF_API_TOKENS       <span class="c"># 可选：多账号</span>
+
+<span class="c"># 5. 部署</span>
+wrangler deploy</code></pre>
+
+    <div class="note"><b>wrangler.toml 里要改的地方</b><p>把 <code>database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"</code> 换成第 2 步返回的真实 ID。绑定名 <code>DB</code> 和静态资源绑定 <code>ASSETS</code> 保持不动。</p></div>
+  </section>
+
+  <!-- ============ 四 ============ -->
+  <section id="db">
+    <h2><span class="num">4</span>数据库结构与升级</h2>
+    <p class="lead">全新部署只跑 <code>schema.sql</code> 就够了。<b>已经部署过</b>的库，需要按下面的对照表补结构。</p>
+
+    <h3>迁移文件对照</h3>
+    <table>
+      <tr><th>文件</th><th>加了什么</th><th>不补会怎样</th></tr>
+      <tr><td><code>schema.sql</code></td><td>完整表结构 + 5 条示例数据</td><td>全新部署用这个</td></tr>
+      <tr><td><code>migration-002-import.sql</code></td><td>注册信息与解析记录字段（registered_at / rdap_status / last_synced_at / dns_records）</td><td>同步与导入报错</td></tr>
+      <tr><td><code>migration-003-settings.sql</code></td><td><code>app_settings</code> 表（头像 / 背景图 / 主题色）</td><td>个性化设置存不了</td></tr>
+      <tr><td><code>migration-004-api.sql</code></td><td><code>api_tokens</code> / <code>api_usage</code>（开发者 API）</td><td>开发者 API 不可用</td></tr>
+      <tr><td><code>migration-005-login.sql</code></td><td><code>login_attempts</code>（登录失败限流）</td><td>只是限流不生效，仍能登录</td></tr>
+      <tr><td><code>migration-006-health.sql</code></td><td><code>health</code> / <code>health_checked_at</code>（健康检测）</td><td>检测结果存不了</td></tr>
+      <tr><td><code>migration-007-cf-account.sql</code></td><td><code>cf_account</code>（Cloudflare 多账号）</td><td>带账号的导入 / 编辑报错</td></tr>
+      <tr><td><code>migration-008-registrar-credentials.sql</code></td><td><code>registrar_account</code> / <code>registrar_password</code>（注册商凭据备忘）</td><td>保存账号密码报错</td></tr>
+      <tr><td><code>migration-dashboard.sql</code></td><td>面板专用：全量 <code>CREATE TABLE IF NOT EXISTS</code>，可重复执行</td><td>只建表，<b>不会给已存在的表加列</b></td></tr>
+    </table>
+
+    <h3>面板用户：一次性补齐所有列</h3>
+    <p>如果你的库是在「健康检测 / 多账号 / 凭据备忘」之前建的，进 <span class="path">D1</span> → 你的库 → <span class="path">Console</span>，整段粘贴执行：</p>
+    <pre><code>ALTER TABLE domains ADD COLUMN health              TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE domains ADD COLUMN health_checked_at   TEXT;
+ALTER TABLE domains ADD COLUMN cf_account          TEXT NOT NULL DEFAULT '';
+ALTER TABLE domains ADD COLUMN registrar_account   TEXT NOT NULL DEFAULT '';
+ALTER TABLE domains ADD COLUMN registrar_password  TEXT NOT NULL DEFAULT '';</code></pre>
+    <div class="note ok"><b>关于报错</b><p>已经存在的列会报 <code>duplicate column name</code>，<b>忽略即可</b>，不用重试。新版 Worker 会在首次登录请求时自动补这三批列（006/007/008），所以即使忘了执行，页面也不会空——只是 002~005 必须手动补。</p></div>
+
+    <h3>命令行用户</h3>
+    <pre><code>wrangler d1 execute domain-pilot-db --remote --file=./migration-002-import.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-003-settings.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-004-api.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-005-login.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-006-health.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-007-cf-account.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-008-registrar-credentials.sql</code></pre>
+
+    <h3>核对表结构</h3>
+    <pre><code>SELECT name FROM pragma_table_info('domains') ORDER BY name;</code></pre>
+    <p>应当能看到 <code>cf_account</code>、<code>health</code>、<code>health_checked_at</code>、<code>registrar_account</code>、<code>registrar_password</code> 等列。</p>
+  </section>
+
+  <!-- ============ 五 ============ -->
+  <section id="secrets">
+    <h2><span class="num">5</span>密钥一览</h2>
+    <p class="lead">全部在 <span class="path">Worker → 设置 → 变量和密钥</span> 里添加，类型选 <b>密钥 / Secret</b>。</p>
+
+    <table>
+      <tr><th>名称</th><th>必填</th><th>用途</th><th>格式 / 备注</th></tr>
+      <tr>
+        <td><code>ADMIN_PASSWORD</code></td><td><span class="tag req">必填</span></td><td>后台登录密码</td><td>自己定</td>
+      </tr>
+      <tr>
+        <td><code>SESSION_SECRET</code></td><td><span class="tag req">必填</span></td><td>登录 Cookie 签名</td><td>随机串；改了它会让所有旧会话立即失效</td>
+      </tr>
+      <tr>
+        <td><code>CF_API_TOKEN</code></td><td><span class="tag opt">可选</span></td><td>「默认」Cloudflare 账号：同步解析、读边缘证书、写入解析</td><td>权限：Zone:Read + DNS:Read + SSL and Certificates:Read</td>
+      </tr>
+      <tr>
+        <td><code>CF_API_TOKENS</code></td><td><span class="tag opt">可选</span></td><td>多账号</td><td><code>{"账号A":"令牌A","账号B":"令牌B"}</code> 或每行一条 <code>账号名=令牌</code></td>
+      </tr>
+      <tr>
+        <td><code>SSL_CHECK_API</code></td><td><span class="tag opt">可选</span></td><td>自建 / 付费证书检测接口地址</td><td>不配走默认公共接口</td>
+      </tr>
+      <tr>
+        <td><code>SSL_CHECK_API_KEY</code></td><td><span class="tag opt">可选</span></td><td>上面那个接口的令牌</td><td>会以 <code>Authorization: Bearer</code> 发送</td>
+      </tr>
+      <tr>
+        <td><code>DNSPOD_SECRET_ID</code> / <code>DNSPOD_SECRET_KEY</code></td><td><span class="tag opt">可选</span></td><td>腾讯云 DNSPod 解析同步</td><td>—</td>
+      </tr>
+      <tr>
+        <td><code>ALIYUN_ACCESS_KEY_ID</code> / <code>ALIYUN_ACCESS_KEY_SECRET</code></td><td><span class="tag opt">可选</span></td><td>阿里云云解析同步</td><td>—</td>
+      </tr>
+    </table>
+
+    <div class="note warn"><b>CF_API_TOKENS 写 JSON 时的三个硬性要求</b><p>账号名和令牌都要用<b>英文双引号</b>；最后一个条目<b>后面不能有逗号</b>；账号名随便起（最多 40 字符）但要和令牌对应。写坏了整段会被忽略，只保留「默认」账号——判断方法：导入弹窗的账号下拉里只看到「默认」。</p></div>
+
+    <div class="note danger"><b>不要用 Global API Key</b><p>那是账号级全局密钥，权限过大。要用「我的个人资料 → API 令牌 → 创建自定义令牌」，按上表勾选只读权限。</p></div>
+  </section>
+
+  <!-- ============ 六 ============ -->
+  <section id="verify">
+    <h2><span class="num">6</span>部署后验证</h2>
+    <p class="lead">按顺序打勾，全部通过才算部署成功。</p>
+
+    <h3>1）服务与版本</h3>
+    <p>浏览器打开 <code>https://&lt;你的域名&gt;/api/health</code>，应返回：</p>
+    <pre><code>{"ok":true,"service":"domain-pilot","build":"2026.12.13.2", ...}</code></pre>
+    <p><b>build 与手册开头一致，才说明代码已经生效</b>（旧版本会是更小的号）。</p>
+
+    <h3>2）登录与列表</h3>
+    <ul class="check">
+      <li>能打开后台并用 <code>ADMIN_PASSWORD</code> 登录</li>
+      <li>「域名管理」能看到域名（示例数据 5 条，或你自己导入的）</li>
+      <li>每行右侧有「检测 / 已续期 / 编辑 / 删除」四个按钮，且不换行</li>
+    </ul>
+
+    <h3>3）健康检测与证书到期</h3>
+    <ul class="check">
+      <li>点某行的「检测」→ 弹出「健康详情」，HTTP / DNS / 证书三项都有结果</li>
+      <li>「证书监控」页右上角有「全部检测」按钮</li>
+      <li>检测完成后证书到期日被回填，证书监控页的剩余天数同步更新</li>
+    </ul>
+
+    <h3>4）多账号（配了 CF_API_TOKENS 才测）</h3>
+    <ul class="check">
+      <li>「导入」→「注册商 API」→ 接口来源选 Cloudflare Zones API → 账号下拉里能看到你配的账号名</li>
+      <li>选一个账号点「拉取」，能列出该账号下的域名</li>
+      <li>导入后域名行显示紫色 <code>CF · 账号名</code> 标签</li>
+    </ul>
+
+    <h3>5）注册商凭据备忘</h3>
+    <ul class="check">
+      <li>「编辑」弹窗里能看到「注册商账号 / 注册商密码」，密码默认掩码，可点「显示」「复制」</li>
+      <li>保存后重新打开编辑，账号密码能回填</li>
+      <li>列表、CSV 导出、开发者 API 里<b>都不出现</b>这两项</li>
+    </ul>
+
+    <h3>6）概览</h3>
+    <ul class="check">
+      <li>「即将到期」列出 180 天内到期的全部域名，标题右侧带条数</li>
+      <li>四张统计卡片可点击筛选</li>
+    </ul>
+  </section>
+
+  <!-- ============ 七 ============ -->
+  <section id="upgrade">
+    <h2><span class="num">7</span>以后如何升级</h2>
+    <p class="lead">每次拿到新版 <code>single-file-worker.js</code>，按这四步走。</p>
+
+    <ol class="steps">
+      <li><b>看更新说明里有没有「需要补列」</b><p>有就先做第四节那段 SQL；没有就跳过。</p></li>
+      <li><b>重新粘贴代码</b><p>Worker → 编辑代码 → 全选删空 → 粘贴新文件 → 部署。</p></li>
+      <li><b>确认版本号</b><p>打开 <code>/api/health</code>，<code>build</code> 应变成更新说明里写的号。</p></li>
+      <li><b>回归检查</b><p>登录、列表、健康检测各点一下；有问题就按第十节回滚。</p></li>
+    </ol>
+
+    <div class="note"><b>升级不会丢数据</b><p>粘贴代码只替换 Worker 脚本，D1 数据、绑定、密钥、自定义域名都不受影响。</p></div>
+  </section>
+
+  <!-- ============ 八 ============ -->
+  <section id="ops">
+    <h2><span class="num">8</span>功能与运维要点</h2>
+
+    <h3>Cloudflare 多账号</h3>
+    <ul>
+      <li>令牌按账号算：两个账号就要两个令牌，各自在对应账号下创建。</li>
+      <li>账号名记在域名的 <code>cf_account</code> 上：导入时选账号，编辑时可改。</li>
+      <li>同步解析、证书检测、写入 / 删除解析都按这个账号取令牌；账号名对不上会明确报「未找到 Cloudflare 账号「X」的令牌」，<b>不会</b>偷偷用默认令牌。</li>
+      <li>单个账号最多拉 50 个 zone（Cloudflare API 第 1 页）。要导更多：接口来源选「自定义接口」，地址改成 <code>.../zones?per_page=50&amp;page=2</code>，请求头带上该账号令牌，账号名仍选同一个。</li>
+    </ul>
+
+    <h3>健康检测</h3>
+    <ul>
+      <li>三项：HTTP（先 https 再 http，任何响应都算在线）、DNS（A / AAAA / NS，走公共 DoH）、SSL 证书。</li>
+      <li>证书优先读 Cloudflare 边缘证书；域名不在该账号或没配令牌时回退第三方接口。</li>
+      <li>Workers 运行时<b>拿不到对端证书</b>，所以证书信息只能来自这两个 API；Cloudflare 读到的是<b>边缘证书</b>到期日，不一定等于源站证书。</li>
+      <li>第三方兜底接口匿名调用有每日次数限制（实测约 30 次/天，超了返回 429，该项记为「未知」）。批量检测前建议配 <code>SSL_CHECK_API_KEY</code>。</li>
+      <li>批量每批 3 个域名，是为了把子请求数留在 Free 版每次调用 50 次的上限内。</li>
+    </ul>
+
+    <h3>注册商凭据备忘</h3>
+    <ul>
+      <li><b>明文存储</b>在 D1（没有可用的密钥管理，加密后你自己也读不回来）。</li>
+      <li>只有登录后打开编辑弹窗时，通过 <code>/api/domains/:id/credentials</code> 单条读取。</li>
+      <li>列表、CSV / JSON 导出、开发者 API <b>都不返回</b>这两列。要备份凭据请直接导出 D1。</li>
+      <li>普通编辑（不传这两个字段）不会清空已有凭据；只有显式传空值才清空。</li>
+    </ul>
+
+    <h3>到期与倒计时口径</h3>
+    <ul>
+      <li>筛选：<b>正常</b> = 剩余 &gt; 30 天；<b>临到期</b> = 0–30 天；<b>已到期</b> = &lt; 0 天。永久有效的域名归入「正常」。</li>
+      <li>概览「即将到期」列的是<b>剩余 0–180 天</b>的全部域名，按剩余天数升序。</li>
+      <li>倒计时按<b>你的本地日历</b>算（前端会把时区偏移传给服务端），跨时区不会差一天。</li>
+    </ul>
+
+    <h3>DNS 服务商同步口径</h3>
+    <ul>
+      <li>先按 NS 猜（Cloudflare / DNSPod / 阿里云 / 华为云 / GoDaddy / Namesilo）或按数据源识别。</li>
+      <li>认不出来时，如果原值是<b>空 / 待确认 / 其他 DNS</b>，就<b>跟注册商保持一致</b>；注册商也没有才写「其他 DNS」。</li>
+      <li>已经手动填了具体服务商的值不会被改写。</li>
+    </ul>
+
+    <h3>安全</h3>
+    <ul>
+      <li>同一来源 10 分钟内最多 10 次登录失败，超了会被锁 10 分钟。</li>
+      <li>会话有效期 7 天；改 <code>ADMIN_PASSWORD</code> 或 <code>SESSION_SECRET</code> 会让所有旧会话失效。</li>
+      <li>写操作有同源校验；接口调试代理有 SSRF 防护（内网与云元数据地址被拦截）。</li>
+      <li>批量导入走 <code>db.batch()</code>，500 条也只占 16 次 D1 查询（Free 版上限 50 次）。</li>
+    </ul>
+  </section>
+
+  <!-- ============ 九 ============ -->
+  <section id="faq">
+    <h2><span class="num">9</span>常见问题排查</h2>
+    <table>
+      <tr><th>现象</th><th>原因</th><th>处理</th></tr>
+      <tr>
+        <td>域名列表一片空白</td>
+        <td>数据库缺列，查询报错</td>
+        <td>执行第四节那段 SQL；新版会自动补列，刷新即可</td>
+      </tr>
+      <tr>
+        <td>提示「数据库缺少 xxx 字段，请执行 migration-00x.sql」</td>
+        <td>对应迁移没跑</td>
+        <td>按提示执行对应迁移文件</td>
+      </tr>
+      <tr>
+        <td><code>/api/health</code> 的 build 号没变</td>
+        <td>代码没部署上 / 浏览器缓存</td>
+        <td>确认点过「部署」；硬刷新（Ctrl+F5）</td>
+      </tr>
+      <tr>
+        <td>部署后白屏或样式丢失</td>
+        <td>粘贴漏了内容</td>
+        <td>重新全选粘贴整份文件</td>
+      </tr>
+      <tr>
+        <td>账号下拉里只有「默认」</td>
+        <td>密钥名写错、值为空，或 JSON 不合法</td>
+        <td>检查 <code>CF_API_TOKENS</code> 的名字与格式，保存后刷新</td>
+      </tr>
+      <tr>
+        <td>证书项显示「未知」，提示第三方接口 429</td>
+        <td>匿名额度用完</td>
+        <td>等第二天，或配 <code>SSL_CHECK_API_KEY</code></td>
+      </tr>
+      <tr>
+        <td>证书项提示 Cloudflare 权限错误</td>
+        <td>令牌缺 SSL and Certificates 读权限</td>
+        <td>给令牌补权限，或忽略（会自动走兜底）</td>
+      </tr>
+      <tr>
+        <td>拉取域名报 403</td>
+        <td>令牌权限不够或已过期</td>
+        <td>重新创建令牌，至少要 <code>Zone:Read</code></td>
+      </tr>
+      <tr>
+        <td>登录一直失败</td>
+        <td>触发了登录限流</td>
+        <td>等 10 分钟再试</td>
+      </tr>
+      <tr>
+        <td>改了密钥没生效</td>
+        <td>没保存 / 没重新部署</td>
+        <td>密钥保存会自动生成一次部署；确认列表里能看到它</td>
+      </tr>
+      <tr>
+        <td>背景图没铺满导航栏</td>
+        <td>用了旧版代码</td>
+        <td>升级到 build 2026.12.13.2 及以上</td>
+      </tr>
+    </table>
+
+    <h3>看日志</h3>
+    <p>Worker → <span class="path">日志 / Observability</span>，能看到缺失列、JSON 解析失败、自动补列失败等提示（以 <code>[domain-pilot]</code> 开头）。</p>
+  </section>
+
+  <!-- ============ 十 ============ -->
+  <section id="rollback">
+    <h2><span class="num">10</span>回滚</h2>
+    <ol class="steps">
+      <li><b>回滚代码</b><p>Worker → <span class="path">部署 / Deployments</span> → 找到上一个正常版本 → <span class="path">回滚 / Rollback</span>。秒级生效。</p></li>
+      <li><b>数据库不用回滚</b><p>新增的列留着完全无害，旧代码不会读它们。</p></li>
+      <li><b>确认</b><p>打开 <code>/api/health</code> 看 build 号是否回到旧版本，刷新后台确认列表正常。</p></li>
+    </ol>
+    <div class="note ok"><b>建议</b><p>每次大升级前，先在 <span class="path">部署</span> 页面确认当前版本号，必要时记下来，回滚时好认。</p></div>
+  </section>
+
+</div>
+
+<footer>
+  Domain Pilot 部署手册 · 适用于 build 2026.12.13.2 · 单文件产物 single-file-worker.js
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "domain-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "基于 Cloudflare Workers + D1 的域名管理平台",
+  "scripts": {
+    "dev": "node --dns-result-order=ipv4first dev-server.mjs",
+    "test": "node smoke-test.mjs",
+    "import": "node import-domains.mjs",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute domain-pilot-db --remote --file=./schema.sql",
+    "db:local": "wrangler d1 execute domain-pilot-db --local --file=./schema.sql",
+    "tail": "wrangler tail"
+  }
+}

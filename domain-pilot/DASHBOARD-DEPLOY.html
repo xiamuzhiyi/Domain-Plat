@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudflare 面板部署路线 · Workers 和 Pages → 创建应用程序 → Hello World</title>
+<style>
+  :root {
+    --ink: #0f172a; --sub: #475569; --muted: #64748b; --line: #e2e8f0;
+    --paper: #ffffff; --bg: #f6f8fb;
+    --green: #16a34a; --green-soft: #dcfce7;
+    --blue: #2563eb; --blue-soft: #dbeafe;
+    --amber: #d97706; --amber-soft: #fef3c7;
+    --red: #dc2626; --red-soft: #fee2e2;
+    --cf: #f6821f; --cf-soft: #fff3e6;
+    --code: #0b1220; --code-2: #111c2e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.78;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3, h4 { line-height: 1.32; margin: 0; }
+  code, pre, .term-body { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 12.8px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; color: inherit; }
+
+  .progress { position: fixed; inset: 0 0 auto; height: 3px; z-index: 60; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f6821f, #4ade80); }
+
+  .hero {
+    position: relative; overflow: hidden; padding: 62px 24px 56px;
+    background: radial-gradient(800px 400px at 86% -10%, rgba(246,130,31,.28), transparent 62%),
+                radial-gradient(600px 380px at 4% 20%, rgba(37,99,235,.18), transparent 65%),
+                linear-gradient(135deg, #0b1220, #111c2e);
+    color: #f8fafc;
+  }
+  .hero-inner { max-width: 1060px; margin: 0 auto; position: relative; z-index: 1; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    border: 1px solid rgba(246,130,31,.45); border-radius: 999px;
+    background: rgba(246,130,31,.12); color: #fdba74; font-size: 12px; font-weight: 700; letter-spacing: .6px;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #f6821f; }
+  .hero h1 { margin: 18px 0 12px; font-size: clamp(29px, 4.4vw, 44px); letter-spacing: -1.1px; }
+  .hero h1 span { color: #fdba74; }
+  .hero p { margin: 0; max-width: 660px; color: #a9b7cb; font-size: 15.5px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .meta span { padding: 7px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px; background: rgba(255,255,255,.04); font-size: 12.5px; color: #cbd5e1; }
+
+  .layout { max-width: 1180px; margin: 0 auto; padding: 32px 24px 60px; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 34px; align-items: start; }
+  .side { position: sticky; top: 22px; min-width: 0; }
+  .side-title { font-size: 11px; letter-spacing: .16em; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+  .side a { display: flex; gap: 9px; align-items: baseline; padding: 7px 10px; border-radius: 8px; color: var(--sub); font-size: 13.2px; border-left: 2px solid transparent; }
+  .side a b { font-size: 11px; color: #94a3b8; font-weight: 700; }
+  .side a:hover { background: #fff; color: var(--ink); text-decoration: none; }
+  .side a.on { background: #fff; border-left-color: var(--cf); color: var(--ink); }
+  .side-note { margin-top: 16px; padding: 12px 13px; border-radius: 10px; background: var(--cf-soft); border: 1px solid #fed7aa; font-size: 12.4px; color: #c2410c; line-height: 1.6; }
+
+  main { min-width: 0; }
+  main > section { margin-bottom: 40px; scroll-margin-top: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .sec-head .num { font-size: 11.5px; font-weight: 800; letter-spacing: .12em; color: #c2410c; background: var(--cf-soft); border: 1px solid #fed7aa; padding: 3px 9px; border-radius: 6px; }
+  .sec-head h2 { font-size: clamp(20px, 2.6vw, 25px); letter-spacing: -.5px; }
+  .lead { color: var(--sub); margin: 8px 0 16px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+  .card + .card { margin-top: 14px; }
+  .card h3 { font-size: 15.5px; margin-bottom: 8px; }
+  .card h4 { font-size: 13.6px; margin: 14px 0 6px; color: var(--sub); }
+  td, th { overflow-wrap: anywhere; }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; color: var(--sub); }
+  ul.plain li { margin: 5px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.4px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--sub); font-size: 12.4px; font-weight: 600; }
+  tbody tr:last-child td { border-bottom: none; }
+
+  .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; font-size: 13.4px; margin: 14px 0 0; border: 1px solid; overflow-wrap: anywhere; }
+  .note b { flex: none; font-size: 12.4px; }
+  .note.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .note.tip { background: var(--green-soft); border-color: #bbf7d0; color: #166534; }
+  .note.warn { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+  .note.danger { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
+  .note code { background: rgba(255,255,255,.6); }
+
+  .code-wrap { position: relative; margin: 12px 0 0; }
+  pre { margin: 0; padding: 16px 18px; border-radius: 11px; background: var(--code); color: #e2e8f0; font-size: 12.6px; line-height: 1.82; overflow-x: auto; border: 1px solid #1e293b; }
+  pre code { color: #e2e8f0; }
+  .copy { position: absolute; right: 9px; top: 9px; padding: 5px 10px; border: 1px solid #334155; border-radius: 7px; background: #1e293b; color: #cbd5e1; font-size: 11px; cursor: pointer; }
+  .copy:hover { background: #334155; color: #fff; }
+  .tall pre { max-height: 420px; overflow-y: auto; }
+
+  .term { border-radius: 12px; overflow: hidden; border: 1px solid #1e293b; background: var(--code); margin-top: 12px; }
+  .term-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--code-2); border-bottom: 1px solid #1e293b; }
+  .term-bar i { width: 9px; height: 9px; border-radius: 50%; }
+  .term-bar i:nth-child(1) { background: #f87171; } .term-bar i:nth-child(2) { background: #fbbf24; } .term-bar i:nth-child(3) { background: #4ade80; }
+  .term-bar span { margin-left: 8px; font-size: 11.4px; color: #64748b; }
+  .term-body { padding: 13px 16px; font-size: 12.4px; line-height: 1.85; color: #cbd5e1; overflow-x: auto; white-space: pre; }
+  .term-body .p { color: #4ade80; } .term-body .o { color: #94a3b8; } .term-body .d { color: #64748b; }
+  .term-body .ok { color: #86efac; } .term-body .er { color: #fca5a5; }
+
+  .steps { counter-reset: st; margin-top: 8px; }
+  .step-item { position: relative; padding: 0 0 6px 42px; }
+  .step-item::before { counter-increment: st; content: counter(st); position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 8px; background: var(--cf-soft); color: #c2410c; border: 1px solid #fed7aa; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
+  .step-item + .step-item { margin-top: 10px; }
+  .step-item h4 { margin: 2px 0 4px; font-size: 14.2px; }
+  .step-item p { margin: 0; color: var(--sub); font-size: 13.6px; }
+
+  .mock { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .mock-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #f8fafc; border-bottom: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+  .mock-bar b { color: var(--ink); font-size: 12px; }
+  .mock-body { padding: 0; }
+  figcaption { margin-top: 9px; font-size: 12.4px; color: var(--muted); }
+
+  .checklist { margin-top: 6px; }
+  .checklist label { display: flex; gap: 11px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13.6px; cursor: pointer; }
+  .checklist label:last-child { border-bottom: none; }
+  .checklist input { appearance: none; width: 18px; height: 18px; margin: 4px 0 0; border: 1.5px solid #cbd5e1; border-radius: 5px; flex: none; position: relative; cursor: pointer; }
+  .checklist input:checked { background: var(--green); border-color: var(--green); }
+  .checklist input:checked::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+  .checklist span { color: var(--sub); }
+  .checklist strong { color: var(--ink); }
+
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.4px; font-weight: 700; border: 1px solid; }
+  .pill.g { background: var(--green-soft); border-color: #bbf7d0; color: #166534; }
+  .pill.a { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+  .pill.r { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
+  .pill.b { background: var(--blue-soft); border-color: #bfdbfe; color: #1e40af; }
+
+  details { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  summary { padding: 10px 14px; background: #f8fafc; cursor: pointer; font-size: 13.4px; color: var(--sub); font-weight: 600; }
+  details[open] summary { border-bottom: 1px solid var(--line); }
+  details .code-wrap { margin: 0; }
+  details pre { border-radius: 0; border: none; }
+
+  footer { text-align: center; padding: 26px 24px 50px; color: var(--muted); font-size: 12.4px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 22px 18px 44px; }
+    .side { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+    .side-title, .side-note { display: none; }
+    .side a { border: 1px solid var(--line); border-left-width: 1px; background: #fff; }
+  }
+  @media (max-width: 620px) { body { font-size: 14.4px; } .card { padding: 16px; } .hero { padding: 44px 18px 38px; } }
+</style>
+</head>
+<body>
+<div class="progress"><i id="bar"></i></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="badge"><span class="dot"></span> CLOUDFLARE DASHBOARD 路线</span>
+    <h1>只在浏览器里部署<br><span>Workers 和 Pages → 创建应用程序 → Hello World</span></h1>
+    <p>不装 Node、不开终端，全程在 Cloudflare 面板点鼠标。这份手册把面板路线的每一步拆开：创建 → 变量 → 快速编辑 → 建 D1 → 绑 D1 → 跑 SQL → 让页面出现。也会告诉你哪一步面板做不了、需要怎么绕。</p>
+    <div class="meta">
+      <span>11 个步骤</span>
+      <span>约 20 分钟</span>
+      <span>纯浏览器操作</span>
+      <span>附面板界面示意图</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side" id="side">
+    <div class="side-title">目录</div>
+    <a href="#s0"><b>00</b> 先判断走哪条路</a>
+    <a href="#s1"><b>01</b> 创建 Hello World 应用</a>
+    <a href="#s2"><b>02</b> 命名并首次部署</a>
+    <a href="#s3"><b>03</b> 添加变量与机密</a>
+    <a href="#s4"><b>04</b> 快速编辑换代码</a>
+    <a href="#s5"><b>05</b> 创建 D1 数据库</a>
+    <a href="#s6"><b>06</b> 把 D1 绑到 Worker</a>
+    <a href="#s7"><b>07</b> 在 D1 控制台建表</a>
+    <a href="#s8"><b>08</b> 让页面真正出现</a>
+    <a href="#s9"><b>09</b> 验收与自定义域</a>
+    <a href="#s10"><b>10</b> 面板特有坑</a>
+    <a href="#s11"><b>11</b> 两条路线对比</a>
+    <div class="side-note">面板路径的关键限制：<b>不能上传 public/ 目录</b>。第 08 节给了两种解决办法，其中一种仍是纯面板操作。</div>
+  </aside>
+
+  <main>
+
+    <!-- 00 -->
+    <section id="s0">
+      <div class="sec-head"><span class="num">00 / CHOOSE</span><h2>先判断走哪条路</h2></div>
+      <p class="lead">面板路线适合「先跑起来看看」，命令行路线适合「长期维护」。两条路最后得到的是同一个 Worker，随时可以互换。</p>
+
+      <div class="card">
+        <table>
+          <thead><tr><th style="width:26%">场景</th><th style="width:37%">面板路线（本手册）</th><th>命令行路线（另一份教程）</th></tr></thead>
+          <tbody>
+            <tr><td>电脑装不了 Node</td><td><span class="pill g">合适</span> 全程浏览器</td><td><span class="pill r">不可行</span></td></tr>
+            <tr><td>只想先看看界面长什么样</td><td><span class="pill g">合适</span> 十几分钟出结果</td><td><span class="pill a">偏重</span></td></tr>
+            <tr><td>要改代码、常更新</td><td><span class="pill a">麻烦</span> 每次在网页编辑器里改</td><td><span class="pill g">合适</span> 一条命令</td></tr>
+            <tr><td>要部署静态文件目录</td><td><span class="pill a">受限</span> 需用单文件版绕（见 08）</td><td><span class="pill g">原生支持</span></td></tr>
+            <tr><td>要多人协作 / 版本回滚</td><td><span class="pill r">弱</span></td><td><span class="pill g">强</span> 版本与 rollback</td></tr>
+          </tbody>
+        </table>
+        <div class="note info"><b>结论</b><span>面板路线可以完整跑起来，但「静态目录 + 多文件」这两个能力在面板里被削掉了。所以本手册第 08 节给了两条收尾路径：纯面板粘贴单文件版，或一条 <code>wrangler deploy</code> 接管——两者部署出来的都是同一个 Workers 应用。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>面板路线的全景</h3>
+        <div class="mock">
+          <div class="mock-bar"><b>操作顺序</b>（每步都在 Cloudflare 面板内完成）</div>
+          <div class="mock-body">
+            <svg viewBox="0 0 880 200" width="100%" role="img" aria-label="面板部署顺序">
+              <g font-size="10.6" fill="#0f172a">
+                <rect x="10" y="46" width="150" height="62" rx="10" fill="#fff" stroke="#fed7aa" stroke-width="1.6"/>
+                <text x="85" y="68" text-anchor="middle" font-weight="700">创建应用程序</text>
+                <text x="85" y="85" text-anchor="middle" fill="#64748b">选 Hello World</text>
+                <text x="85" y="99" text-anchor="middle" fill="#64748b">命名 → Deploy</text>
+
+                <rect x="176" y="46" width="150" height="62" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1.6"/>
+                <text x="251" y="68" text-anchor="middle" font-weight="700">变量与机密</text>
+                <text x="251" y="85" text-anchor="middle" fill="#64748b">ADMIN_PASSWORD</text>
+                <text x="251" y="99" text-anchor="middle" fill="#64748b">SESSION_SECRET</text>
+
+                <rect x="342" y="46" width="150" height="62" rx="10" fill="#fff" stroke="#e2e8f0" stroke-width="1.6"/>
+                <text x="417" y="68" text-anchor="middle" font-weight="700">快速编辑</text>
+                <text x="417" y="85" text-anchor="middle" fill="#64748b">粘贴 Worker 代码</text>
+                <text x="417" y="99" text-anchor="middle" fill="#64748b">Deploy 生效</text>
+
+                <rect x="508" y="46" width="150" height="62" rx="10" fill="#fff" stroke="#bfdbfe" stroke-width="1.6"/>
+                <text x="583" y="68" text-anchor="middle" font-weight="700">建 D1 + 绑 DB</text>
+                <text x="583" y="85" text-anchor="middle" fill="#64748b">D1 → Create</text>
+                <text x="583" y="99" text-anchor="middle" fill="#64748b">Settings → Bindings</text>
+
+                <rect x="674" y="46" width="196" height="62" rx="10" fill="#fff" stroke="#bbf7d0" stroke-width="1.6"/>
+                <text x="772" y="68" text-anchor="middle" font-weight="700">建表 + 验收</text>
+                <text x="772" y="85" text-anchor="middle" fill="#64748b">D1 控制台跑 SQL</text>
+                <text x="772" y="99" text-anchor="middle" fill="#64748b">打开 URL 登录</text>
+              </g>
+              <g stroke="#94a3b8" stroke-width="1.6" fill="none">
+                <path d="M162 77 H172"/><path d="M328 77 H338"/><path d="M494 77 H504"/><path d="M660 77 H670"/>
+              </g>
+              <g fill="#94a3b8">
+                <polygon points="172,72 172,82 180,77"/><polygon points="338,72 338,82 346,77"/>
+                <polygon points="504,72 504,82 512,77"/><polygon points="670,72 670,82 678,77"/>
+              </g>
+              <text x="440" y="140" text-anchor="middle" font-size="10.4" fill="#64748b">01–04 得到「能读变量的 Worker」　·　05–07 得到「能存数据的 Worker」　·　08 补上页面</text>
+              <text x="440" y="164" text-anchor="middle" font-size="10.4" fill="#94a3b8">全程不需要终端；只有第 08 节的可选路径需要一条命令</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 -->
+    <section id="s1">
+      <div class="sec-head"><span class="num">01 / CREATE</span><h2>创建 Hello World 应用</h2></div>
+      <p class="lead">面板里「创建应用程序」等于新建一个 Worker。从 Hello World 模板起步的好处是：它自带可运行的代码和部署按钮，你能在两分钟内确认账号、网络、域名三件事都通。</p>
+
+      <div class="card">
+        <div class="steps">
+          <div class="step-item"><h4>打开 Workers 和 Pages</h4><p>登录 <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> → 左侧边栏「计算（Compute）」分组下点 <b>Workers 和 Pages</b>。如果你的账号是中文界面，菜单名为「Workers 和 Pages」；英文界面是 Workers &amp; Pages。</p></div>
+          <div class="step-item"><h4>点右上角「创建」/ Create</h4><p>位置在页面右上角，蓝色主按钮。列表为空时，页面中间还有一张「创建应用程序」的大卡片，点哪个都行。</p></div>
+          <div class="step-item"><h4>选择「从 Hello World! 开始」</h4><p>创建页会给出几个起点：Hello World、导入 Git 存储库、上传静态资源、框架模板。选第一个 <b>Hello World!</b>，它旁边通常写着 “A simple Worker that returns 'Hello World!'”。</p></div>
+          <div class="step-item"><h4>点「部署」/ Deploy</h4><p>页面会先给你看一眼模板代码（约 10 行），直接点右下角的 Deploy。这一步不改代码，先拿到一个能访问的地址。</p></div>
+        </div>
+
+        <div class="mock" style="margin-top:16px">
+          <div class="mock-bar"><b>Workers 和 Pages</b> · 创建应用程序（示意图）</div>
+          <div class="mock-body">
+            <svg viewBox="0 0 880 300" width="100%" role="img" aria-label="创建应用程序界面示意">
+              <rect x="0" y="0" width="880" height="300" fill="#fff"/>
+              <!-- 左侧导航 -->
+              <rect x="0" y="0" width="176" height="300" fill="#f8fafc"/>
+              <text x="16" y="26" font-size="10.5" font-weight="700" fill="#0f172a">Cloudflare</text>
+              <g font-size="9.6" fill="#64748b">
+                <text x="16" y="56">概览</text>
+                <text x="16" y="76">计算（Compute）</text>
+                <text x="24" y="96" fill="#f6821f" font-weight="700">Workers 和 Pages</text>
+                <text x="24" y="116">D1 SQL 数据库</text>
+                <text x="24" y="136">R2 对象存储</text>
+                <text x="16" y="160">域名</text>
+                <text x="16" y="180">Zero Trust</text>
+              </g>
+              <!-- 顶部 -->
+              <text x="196" y="30" font-size="13" font-weight="700" fill="#0f172a">Workers 和 Pages</text>
+              <rect x="740" y="14" width="120" height="26" rx="7" fill="#f6821f"/>
+              <text x="800" y="31" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">创建 · Create</text>
+              <!-- 选项卡片 -->
+              <text x="196" y="66" font-size="10.2" fill="#64748b">选择一个起点开始构建</text>
+              <rect x="196" y="80" width="322" height="86" rx="10" fill="#fff" stroke="#f6821f" stroke-width="2"/>
+              <text x="212" y="104" font-size="11.4" font-weight="700" fill="#0f172a">Hello World!</text>
+              <text x="212" y="122" font-size="9.4" fill="#64748b">A simple Worker that returns 'Hello World!'.</text>
+              <text x="212" y="138" font-size="9.4" fill="#64748b">Perfect for getting started.</text>
+              <rect x="430" y="146" width="74" height="12" rx="6" fill="#fff3e6"/>
+              <text x="467" y="155" text-anchor="middle" font-size="8" fill="#c2410c">推荐起点</text>
+
+              <rect x="534" y="80" width="160" height="86" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+              <text x="550" y="104" font-size="11" font-weight="700" fill="#475569">导入存储库</text>
+              <text x="550" y="122" font-size="9.2" fill="#94a3b8">连接 GitHub</text>
+              <text x="550" y="138" font-size="9.2" fill="#94a3b8">自动持续部署</text>
+
+              <rect x="704" y="80" width="160" height="86" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+              <text x="720" y="104" font-size="11" font-weight="700" fill="#475569">上传静态资源</text>
+              <text x="720" y="122" font-size="9.2" fill="#94a3b8">拖拽文件上传</text>
+              <text x="720" y="138" font-size="9.2" fill="#94a3b8">只含静态页面</text>
+
+              <!-- 下一步 -->
+              <rect x="196" y="186" width="322" height="88" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+              <text x="212" y="208" font-size="10.4" font-weight="700" fill="#0f172a">选中 Hello World 后</text>
+              <text x="212" y="228" font-size="9.6" fill="#475569">① 了解 → 看模板代码</text>
+              <text x="212" y="246" font-size="9.6" fill="#475569">② 部署 → Deploy（不用改代码）</text>
+              <text x="212" y="264" font-size="9.6" fill="#475569">③ 得到 xxx.workers.dev 地址</text>
+              <g stroke="#f6821f" stroke-width="1.4" fill="none"><path d="M196 156 H178 V206"/></g>
+              <text x="172" y="186" font-size="8.4" fill="#c2410c" text-anchor="end">本手册走这里</text>
+            </svg>
+          </div>
+        </div>
+        <figcaption>示意图：左侧「计算」分组里进 Workers 和 Pages，右上角创建，选第一个 Hello World 模板。</figcaption>
+
+        <div class="note warn"><b>页面可能和截图不一样</b><span>Cloudflare 面板改版很频繁，「创建应用程序」的选项排布、按钮文案（Deploy / 部署）会变，但逻辑不变：<b>创建 → 选 Hello World 模板 → 部署</b>。找不到模板卡片时，直接选「Hello World」这一项即可。</span></div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="s2">
+      <div class="sec-head"><span class="num">02 / NAME & DEPLOY</span><h2>命名并首次部署</h2></div>
+      <p class="lead">Worker 名字决定默认访问地址，而且后面若要用命令行接管，名字必须和 <code>wrangler.toml</code> 里的 <code>name</code> 一致——所以这里直接叫 <code>domain-pilot</code>。</p>
+
+      <div class="card">
+        <div class="steps">
+          <div class="step-item"><h4>填名称</h4><p>输入 <code>domain-pilot</code>。面板会实时显示预览地址：<code>https://domain-pilot.&lt;你的子域&gt;.workers.dev</code>。</p></div>
+          <div class="step-item"><h4>点 Deploy</h4><p>几秒后页面出现「部署成功 / Success」和访问链接。</p></div>
+          <div class="step-item"><h4>打开链接</h4><p>新标签页打开，应该看到纯文本 <code>Hello World!</code>。看到它就说明：账号能建 Worker、workers.dev 子域已开通、网络可达。</p></div>
+        </div>
+
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>这一步的正确结果</span></div>
+          <div class="term-body"><span class="ok">Hello World!</span></div>
+        </div>
+
+        <div class="note tip"><b>顺手记住两个入口</b><span>进入这个 Worker 后，顶部标签页通常是 <b>Metrics / 指标</b>、<b>Logs / 日志</b>、<b>Settings / 设置</b>，右上角有 <b>Edit code / 编辑代码</b>。后面所有配置都在 Settings 里，改代码走 Edit code。</span></div>
+        <div class="note info"><b>workers.dev 访问不了？</b><span>国内网络对 <code>*.workers.dev</code> 时常不稳定。能打开最好；打不开也不影响后续步骤，最后绑自定义域名再验证。</span></div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="s3">
+      <div class="sec-head"><span class="num">03 / VARIABLES</span><h2>添加变量与机密</h2></div>
+      <p class="lead">Worker 里的配置都通过 <code>env.NAME</code> 读取。面板把它分成两类：变量（Variables，明文可见）和机密（Secrets，加密、保存后无法再查看）。</p>
+
+      <div class="card">
+        <h3>3.1 两个概念先分清</h3>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:22%">类型</th><th>面板里的样子</th><th style="width:30%">适合放什么</th></tr></thead>
+          <tbody>
+            <tr><td><b>Text 变量</b></td><td>直接显示值，随时可改、可复制</td><td>站点名、开关、超时时间等非敏感配置</td></tr>
+            <tr><td><b>Secret 机密</b></td><td>添加时要点「加密 / Encrypt」，之后只显示名称和「已加密」</td><td>登录密码、会话密钥、API Token</td></tr>
+          </tbody>
+        </table>
+        <div class="note danger"><b>密码一定存成 Secret</b><span>用 Text 存密码，任何能打开这个 Worker 设置页的账号成员都能看到明文。Secret 存进去之后连你自己也读不出来，只能覆盖。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>3.2 添加步骤</h3>
+        <div class="steps">
+          <div class="step-item"><h4>进 Settings</h4><p>Worker 详情页 → <b>Settings</b> → 找到 <b>Variables and Secrets / 变量和机密</b>（旧界面叫 Environment Variables）。</p></div>
+          <div class="step-item"><h4>点 Add / 添加</h4><p>会出现一行三列：<b>Name</b>（变量名）、<b>Value</b>（值）、<b>Type</b>（Text / Secret）。</p></div>
+          <div class="step-item"><h4>填第一个：登录密码</h4><p>Name 填 <code>ADMIN_PASSWORD</code>，Value 填你想用的密码，Type 选 <b>Secret</b>，再点旁边的 <b>Encrypt / 加密</b>。</p></div>
+          <div class="step-item"><h4>填第二个：会话密钥</h4><p>Name 填 <code>SESSION_SECRET</code>，Value 填一串足够长的随机字符（40 位以上），Type 同样选 Secret。</p></div>
+          <div class="step-item"><h4>保存并部署</h4><p>点 <b>Save and Deploy / 保存并部署</b>。面板会生成一个新版本，这一步不做的话变量不生效。</p></div>
+        </div>
+
+        <div class="mock" style="margin-top:16px">
+          <div class="mock-bar"><b>Settings → Variables and Secrets</b>（示意图）</div>
+          <div class="mock-body">
+            <svg viewBox="0 0 880 250" width="100%" role="img" aria-label="变量与机密表单示意">
+              <rect width="880" height="250" fill="#fff"/>
+              <text x="20" y="28" font-size="11.4" font-weight="700" fill="#0f172a">Variables and Secrets</text>
+              <text x="20" y="46" font-size="9.4" fill="#64748b">在 Worker 中通过 env.NAME 读取；Secret 保存后不可再查看明文。</text>
+              <rect x="20" y="58" width="840" height="30" fill="#f8fafc"/>
+              <text x="32" y="78" font-size="9.6" font-weight="700" fill="#475569">Variable name</text>
+              <text x="360" y="78" font-size="9.6" font-weight="700" fill="#475569">Value</text>
+              <text x="660" y="78" font-size="9.6" font-weight="700" fill="#475569">Type</text>
+              <text x="790" y="78" font-size="9.6" font-weight="700" fill="#475569">操作</text>
+
+              <rect x="20" y="96" width="840" height="40" fill="#fff" stroke="#e2e8f0"/>
+              <text x="32" y="121" font-size="10" fill="#0f172a" font-family="monospace">ADMIN_PASSWORD</text>
+              <text x="360" y="121" font-size="10" fill="#94a3b8">••••••••••</text>
+              <rect x="660" y="104" width="86" height="24" rx="6" fill="#fff3e6" stroke="#fed7aa"/>
+              <text x="703" y="120" text-anchor="middle" font-size="9" fill="#c2410c">Secret</text>
+              <text x="790" y="121" font-size="9" fill="#16a34a">已加密</text>
+
+              <rect x="20" y="136" width="840" height="40" fill="#fff" stroke="#e2e8f0"/>
+              <text x="32" y="161" font-size="10" fill="#0f172a" font-family="monospace">SESSION_SECRET</text>
+              <text x="360" y="161" font-size="10" fill="#94a3b8">••••••••••••••</text>
+              <rect x="660" y="144" width="86" height="24" rx="6" fill="#fff3e6" stroke="#fed7aa"/>
+              <text x="703" y="160" text-anchor="middle" font-size="9" fill="#c2410c">Secret</text>
+              <text x="790" y="161" font-size="9" fill="#16a34a">已加密</text>
+
+              <rect x="20" y="176" width="840" height="40" fill="#fff" stroke="#e2e8f0"/>
+              <text x="32" y="201" font-size="10" fill="#0f172a" font-family="monospace">CF_API_TOKEN</text>
+              <text x="360" y="201" font-size="10" fill="#94a3b8">（可选，读解析记录用）</text>
+              <rect x="660" y="184" width="86" height="24" rx="6" fill="#fff3e6" stroke="#fed7aa"/>
+              <text x="703" y="200" text-anchor="middle" font-size="9" fill="#c2410c">Secret</text>
+              <text x="790" y="200" font-size="9" fill="#94a3b8">—</text>
+
+              <rect x="700" y="224" width="160" height="22" rx="6" fill="#f6821f"/>
+              <text x="780" y="239" text-anchor="middle" font-size="9.4" font-weight="700" fill="#fff">Save and Deploy</text>
+            </svg>
+          </div>
+        </div>
+        <figcaption>变量名区分大小写，必须和代码里 <code>env.ADMIN_PASSWORD</code> 完全一致。</figcaption>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>3.3 本项目需要的全部变量</h3>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:34%">名称</th><th style="width:18%">类型</th><th>作用</th></tr></thead>
+          <tbody>
+            <tr><td><code>ADMIN_PASSWORD</code></td><td><span class="pill r">Secret</span></td><td>登录后台的密码，必填；不填会提示「管理员密码未配置」</td></tr>
+            <tr><td><code>SESSION_SECRET</code></td><td><span class="pill r">Secret</span></td><td>给会话 Cookie 做 HMAC 签名，必填；换掉它等于让所有人重新登录</td></tr>
+            <tr><td><code>CF_API_TOKEN</code></td><td><span class="pill r">Secret</span></td><td>可选。读 Cloudflare 托管域名的解析记录与代理状态，权限 Zone:Read + DNS:Read</td></tr>
+            <tr><td><code>DNSPOD_SECRET_ID</code><br><code>DNSPOD_SECRET_KEY</code></td><td><span class="pill r">Secret</span></td><td>可选。读腾讯云 DNSPod 的解析记录</td></tr>
+            <tr><td><code>ALIYUN_ACCESS_KEY_ID</code><br><code>ALIYUN_ACCESS_KEY_SECRET</code></td><td><span class="pill r">Secret</span></td><td>可选。读阿里云云解析的记录</td></tr>
+          </tbody>
+        </table>
+        <div class="note tip"><b>先只配两条</b><span>第一次部署只要 <code>ADMIN_PASSWORD</code> 和 <code>SESSION_SECRET</code> 就能登录。解析平台的密钥等登录成功、看到界面之后再补，省得一次配错不知道是哪里的问题。</span></div>
+        <div class="note info"><b>变量改了要不要重新部署</b><span>面板里点「Save and Deploy」后立即生效，不用重新贴代码。反过来，改了代码也必须点 Deploy 才生效——面板路线最容易犯的错就是「改了没点部署」。</span></div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="s4">
+      <div class="sec-head"><span class="num">04 / QUICK EDIT</span><h2>快速编辑换代码</h2></div>
+      <p class="lead">先花两分钟验证「变量真的读得到」，再贴大段代码。做法：把模板代码换成一行读变量的版本。</p>
+
+      <div class="card">
+        <div class="steps">
+          <div class="step-item"><h4>点右上角 Edit code</h4><p>进入在线编辑器（Quick Edit）。左侧是文件列表，右侧是代码。</p></div>
+          <div class="step-item"><h4>全选删除模板代码</h4><p>点进 <code>worker.js</code>，<code>Ctrl+A</code> 全选后删除。</p></div>
+          <div class="step-item"><h4>粘贴下面的代码</h4><p>这段代码只有两个用途：读出两个变量，确认 Secret 生效。</p></div>
+          <div class="step-item"><h4>Deploy</h4><p>编辑器右上角有 Deploy 按钮。部署完刷新页面，看到的不再是 Hello World，而是带变量值的文本。</p></div>
+        </div>
+
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>export default {
+  async fetch(request, env) {
+    // 变量：没配就退回默认值
+    const site = env.SITE_NAME || 'Domain Pilot';
+
+    // 机密：不要打印值，只回报「有没有配、多长」
+    const pwd = env.ADMIN_PASSWORD ? `已配置（${String(env.ADMIN_PASSWORD).length} 位）` : '未配置';
+    const ses = env.SESSION_SECRET ? `已配置（${String(env.SESSION_SECRET).length} 位）` : '未配置';
+
+    const url = new URL(request.url);
+    if (url.pathname === '/health') {
+      return Response.json({ ok: true, site, pwd, ses });
+    }
+
+    return new Response(`${site}\n\nADMIN_PASSWORD  ${pwd}\nSESSION_SECRET  ${ses}\n`, {
+      headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+    });
+  },
+};</code></pre>
+        </div>
+
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>刷新页面后期望看到</span></div>
+          <div class="term-body">Domain Pilot
+
+<span class="ok">ADMIN_PASSWORD  已配置（8 位）</span>
+<span class="ok">SESSION_SECRET  已配置（64 位）</span></div>
+        </div>
+
+        <div class="note warn"><b>这一步失败通常是三个原因</b><span>① 变量加了但没点 Save and Deploy；② 变量名拼错（大小写、下划线）；③ 忘记点编辑器里的 Deploy，线上还是旧代码。</span></div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="s5">
+      <div class="sec-head"><span class="num">05 / CREATE D1</span><h2>创建 D1 数据库</h2></div>
+      <p class="lead">Worker 负责逻辑，数据要放在 D1。D1 在面板里有独立入口，先建好库，再回 Worker 里绑上去。</p>
+
+      <div class="card">
+        <div class="steps">
+          <div class="step-item"><h4>左侧菜单进 D1 SQL 数据库</h4><p>和 Workers 和 Pages 同一个「计算」分组下，点 <b>D1 SQL 数据库</b>（英文 D1 SQL Database）。</p></div>
+          <div class="step-item"><h4>点 Create database</h4><p>填名称 <code>domain-pilot-db</code>，位置留默认（或选离你近的区域）。</p></div>
+          <div class="step-item"><h4>记下 Database ID</h4><p>创建完成后，库详情页顶部会显示一串 UUID。面板绑定时可以直接下拉选库，不一定手抄；但记住名字，绑定时别选错。</p></div>
+        </div>
+        <div class="note info"><b>免费额度够用</b><span>免费计划有 10 个库、单库 500 MB、账户总 5 GB。几百个域名的记录也就几 MB。</span></div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="s6">
+      <div class="sec-head"><span class="num">06 / BIND D1</span><h2>把 D1 绑到 Worker</h2></div>
+      <p class="lead">绑定就是给数据库起个代码里的名字。本项目的代码写死了 <code>env.DB</code>，所以变量名必须是 <code>DB</code>。</p>
+
+      <div class="card">
+        <div class="steps">
+          <div class="step-item"><h4>回 Worker → Settings → Bindings</h4><p>找到 <b>Bindings / 绑定</b>（新版界面归在 Settings 下的 Bindings 一栏）。</p></div>
+          <div class="step-item"><h4>Add → D1 database</h4><p>类型选 D1 database，会展开两个输入框。</p></div>
+          <div class="step-item"><h4>Variable name 填 DB</h4><p>大小写敏感，必须是 <code>DB</code>。填错的话代码运行时报 <code>Cannot read properties of undefined (reading 'prepare')</code>。</p></div>
+          <div class="step-item"><h4>选择数据库</h4><p>下拉里选刚建的 <code>domain-pilot-db</code>。</p></div>
+          <div class="step-item"><h4>Save and Deploy</h4><p>保存后必须重新部署，绑定才会进到运行环境。</p></div>
+        </div>
+        <div class="note danger"><b>绑定名不是数据库名</b><span>「Variable name」是代码里的变量（<code>DB</code>），「Database」是库本身（<code>domain-pilot-db</code>）。两个都填对才行，只填库不填变量名等于没绑。</span></div>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="s7">
+      <div class="sec-head"><span class="num">07 / SCHEMA</span><h2>在 D1 控制台建表</h2></div>
+      <p class="lead">空库不能直接用。打开该 D1 数据库的 <b>Console / 控制台</b>，把下面这段 SQL 整段粘进去执行。</p>
+
+      <div class="card">
+        <div class="tall">
+          <div class="code-wrap">
+            <button class="copy">复制</button>
+            <pre><code>CREATE TABLE IF NOT EXISTS domains (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  name             TEXT    NOT NULL UNIQUE,
+  term             TEXT    NOT NULL DEFAULT '一年期',
+  status           TEXT    NOT NULL DEFAULT '使用中',
+  dns_provider     TEXT    NOT NULL DEFAULT 'Cloudflare',
+  registrar        TEXT    NOT NULL DEFAULT 'NIC.ICA',
+  registrar_url    TEXT    NOT NULL DEFAULT '',
+  expires_at       TEXT    NOT NULL,
+  cert_expires_at  TEXT,
+  ips              TEXT    NOT NULL DEFAULT '[]',
+  tags             TEXT    NOT NULL DEFAULT '[]',
+  note             TEXT    NOT NULL DEFAULT '',
+  auto_renew       INTEGER NOT NULL DEFAULT 0,
+  renewed_at       TEXT,
+  registered_at    TEXT,
+  rdap_status      TEXT    NOT NULL DEFAULT '',
+  last_synced_at   TEXT,
+  dns_records      TEXT    NOT NULL DEFAULT '[]',
+  created_at       TEXT    NOT NULL,
+  updated_at       TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_domains_expires_at ON domains(expires_at);
+CREATE INDEX IF NOT EXISTS idx_domains_status     ON domains(status);
+
+CREATE TABLE IF NOT EXISTS app_settings (
+  key        TEXT PRIMARY KEY,
+  value      TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);</code></pre>
+          </div>
+        </div>
+        <div class="note info"><b>这段和项目里的 schema.sql 有什么关系</b><span>上面是<b>不含示例数据</b>的版本，适合正式使用。想先看到界面效果，就改用项目里的完整 <code>schema.sql</code>（末尾多 5 条演示域名）。两者结构完全一致，示例数据随时可删。</span></div>
+
+        <details>
+          <summary>想把 25 条真实域名一起导入？点开拿 SQL</summary>
+          <div class="code-wrap">
+            <button class="copy">复制</button>
+            <pre><code>-- 项目里已经生成了 import-domains.sql，共 25 条 INSERT OR IGNORE
+-- 打开 domain-pilot/import-domains.sql，全选复制，粘到 D1 Console 执行即可
+-- 它只插入新记录，同名域名已存在时自动跳过，可以重复执行</code></pre>
+          </div>
+        </details>
+
+        <h4>怎么确认建表成功</h4>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>SELECT name FROM sqlite_master WHERE type = 'table';
+SELECT count(*) AS n FROM domains;</code></pre>
+        </div>
+        <div class="note warn"><b>两条语句要分开跑</b><span>D1 Console 一次执行一条语句更稳。看到 <code>domains</code> 和 <code>app_settings</code> 两张表就说明建好了。</span></div>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section id="s8">
+      <div class="sec-head"><span class="num">08 / MAKE IT REAL</span><h2>让页面真正出现</h2></div>
+      <p class="lead">到这里 Worker 有变量、有数据库，但它还是那段十行的 Hello 代码——因为面板的编辑器只能编辑代码，<b>没法上传 <code>public/</code> 这个目录</b>（index.html、styles.css、app.js）。这一步是面板路线唯一的技术槛，两种解法：</p>
+
+      <div class="card">
+        <h3>解法 A｜纯面板：粘贴单文件版（不需要终端）</h3>
+        <p class="lead" style="margin:8px 0 10px">把三个静态文件内联成一个 JS 文件，整段粘进编辑器。项目里已经准备好了生成脚本和产物。</p>
+        <div class="steps">
+          <div class="step-item"><h4>拿到单文件产物</h4><p>项目里已有 <code>single-file-worker.js</code>（约 117 KB）。如果代码改过，重新生成：<code>node build-single.mjs</code>。</p></div>
+          <div class="step-item"><h4>用文本编辑器打开它</h4><p>记事本 / VS Code 都行，<code>Ctrl+A</code> 全选，<code>Ctrl+C</code> 复制。</p></div>
+          <div class="step-item"><h4>回面板 Edit code</h4><p>清空 <code>worker.js</code>，粘贴，点 Deploy。等待几秒，面板会显示新版本已生效。</p></div>
+          <div class="step-item"><h4>打开地址</h4><p>这时应该看到深色登录页，而不是 Hello World。输入 <code>ADMIN_PASSWORD</code> 登录，页面完整可用。</p></div>
+        </div>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 改了 public/ 里的文件之后，重新生成单文件版
+node build-single.mjs
+
+# 产物
+single-file-worker.js</code></pre>
+        </div>
+        <div class="note warn"><b>粘贴 117 KB 的注意事项</b><span>浏览器粘贴这么大的文本会有几秒卡顿，属正常。如果编辑器报体积或粘贴被截断，改走解法 B。另外：单文件版和 <code>public/</code> 是「生成关系」——直接在面板里改 HTML 不会同步回项目，下次重新生成会覆盖。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>解法 B｜一条命令接管（推荐长期用）</h3>
+        <p class="lead" style="margin:8px 0 10px">面板已经帮你建好了 Worker、变量、D1 绑定，剩下只差静态资源。这时在本地项目里跑一次部署，Wrangler 会<b>接管同一个 Worker</b>，把 <code>public/</code> 作为 Assets 传上去。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 1. 确认 wrangler.toml 的 name 与面板里的 Worker 同名
+#    name = "domain-pilot"
+
+# 2. 把面板里建的 D1 的 ID 填进 wrangler.toml
+#    database_id = "面板 D1 详情页里那串 UUID"
+
+# 3. 部署，接管同名 Worker
+wrangler deploy</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>接管后的输出</span></div>
+          <div class="term-body"><span class="ok">✨ Read 3 files from the assets directory</span> <span class="d">...\domain-pilot\public</span>
+<span class="o">Total Upload: 42.94 KiB / gzip: 11.69 KiB</span>
+<span class="o">- D1 Databases:</span>
+<span class="o">  - DB (domain-pilot-db)</span>
+<span class="o">- Assets:</span>
+<span class="o">  - ASSETS</span>
+<span class="ok">Deployed domain-pilot triggers</span>
+<span class="o">  https://domain-pilot.&lt;你的子域&gt;.workers.dev</span></div>
+        </div>
+        <div class="note info"><b>会发生什么冲突吗</b><span>不会。同名 Worker 的代码会被这次部署覆盖，变量与机密保留（它们属于 Worker，不属于代码），D1 绑定也会按 <code>wrangler.toml</code> 重建。之后就以命令行为准，面板仍可看日志和改变量。</span></div>
+        <div class="note tip"><b>反过来也行</b><span>先用命令行部署过，之后想在面板里临时改一行代码，可以点 Edit code 直接改——但下一次 <code>wrangler deploy</code> 会覆盖面板里的改动。建议只在一个地方改。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>8.3 两条解法怎么选</h3>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:22%"></th><th>解法 A · 单文件粘贴</th><th>解法 B · 命令接管</th></tr></thead>
+          <tbody>
+            <tr><td>需要终端</td><td>不需要</td><td>需要一次</td></tr>
+            <tr><td>后续改页面</td><td>重新生成再整段粘贴</td><td>改完 <code>wrangler deploy</code></td></tr>
+            <tr><td>资源缓存</td><td>每次请求由 Worker 返回</td><td>由 Assets 直接返回，命中不计费</td></tr>
+            <tr><td>适合</td><td>临时演示、无 Node 环境</td><td>长期使用、频繁迭代</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section id="s9">
+      <div class="sec-head"><span class="num">09 / VERIFY</span><h2>验收与自定义域</h2></div>
+      <p class="lead">面板路线没有自动化测试可跑，就靠这份清单逐项点一遍。</p>
+
+      <div class="card">
+        <div class="checklist">
+          <label><input type="checkbox"><span><strong>首页是登录页</strong>：不是 Hello World，也不是 500</span></label>
+          <label><input type="checkbox"><span><strong>能登录</strong>：用 <code>ADMIN_PASSWORD</code> 进入概览，刷新仍在线</span></label>
+          <label><input type="checkbox"><span><strong>不是空表报错</strong>：列表能打开；若报 <code>no such table</code>，回第 07 节补 SQL</span></label>
+          <label><input type="checkbox"><span><strong>统计卡片有数</strong>：点「已到期」能筛出对应域名</span></label>
+          <label><input type="checkbox"><span><strong>能新增一条</strong>：点「新增域名」填完保存，列表出现该行</span></label>
+          <label><input type="checkbox"><span><strong>自动导入可用</strong>：输入一个真实域名能拉到注册商与日期（RDAP 走公网）</span></label>
+          <label><input type="checkbox"><span><strong>数据持久</strong>：刷新页面、换设备登录，新增的域名还在（说明 D1 绑定正确）</span></label>
+        </div>
+        <div class="note info"><b>出问题看日志</b><span>Worker 详情页 → <b>Logs / 日志</b> → Begin log stream，然后在页面上重复一次出错操作。D1 相关错误会以 <code>D1_ERROR</code> 开头，一眼能分辨。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>绑定自定义域名</h3>
+        <div class="steps">
+          <div class="step-item"><h4>Worker → Settings → Domains &amp; Routes</h4><p>点 <b>Add → Custom domain</b>。</p></div>
+          <div class="step-item"><h4>输入域名</h4><p>例如 <code>domain.example.com</code>。前提是这个域名的 DNS 已托管在同一个 Cloudflare 账号。</p></div>
+          <div class="step-item"><h4>等证书 Active</h4><p>通常 1–3 分钟。DNS 记录由 Cloudflare 自动创建，不用手动加 CNAME。</p></div>
+        </div>
+        <div class="note tip"><b>为什么要绑</b><span><code>workers.dev</code> 在国内访问不稳定。绑自有域名后既稳定，也方便加 Cloudflare 的缓存和安全策略。</span></div>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10">
+      <div class="sec-head"><span class="num">10 / PITFALLS</span><h2>面板特有的坑</h2></div>
+      <p class="lead">这些是面板路线才会遇到的，命令行路线基本不会。</p>
+
+      <div class="card">
+        <table>
+          <thead><tr><th style="width:34%">现象</th><th style="width:28%">原因</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr><td>改了代码/变量，线上没变化</td><td>忘记点 Deploy（面板不会自动发布）</td><td>回 Settings 或编辑器，点 Save and Deploy</td></tr>
+            <tr><td>页面 500，日志 <code>Cannot read properties of undefined (reading 'prepare')</code></td><td>D1 绑定的变量名不是 <code>DB</code></td><td>改绑定名为 <code>DB</code>，重新部署</td></tr>
+            <tr><td>日志 <code>D1_ERROR: no such table: domains</code></td><td>SQL 没在<b>这个</b>库上执行</td><td>确认 D1 控制台打开的是绑定的那个库，重跑建表 SQL</td></tr>
+            <tr><td>提示「管理员密码未配置」</td><td><code>ADMIN_PASSWORD</code> 没加或名字拼错</td><td>变量名全大写下划线，类型 Secret，保存后重新部署</td></tr>
+            <tr><td>粘贴代码后编辑器报语法错误</td><td>单文件版被截断，或粘错文件</td><td>确认粘贴的是 <code>single-file-worker.js</code> 全文，重新复制</td></tr>
+            <tr><td>点 Edit code 提示「该 Worker 由 wrangler 管理」</td><td>曾被命令行部署过，面板只读</td><td>继续用 <code>wrangler deploy</code> 更新；面板只改变量</td></tr>
+            <tr><td>创建 Worker 时名字已存在</td><td>同账号下有同名 Worker</td><td>换名字，或直接进入已有 Worker 改代码</td></tr>
+            <tr><td>Secret 想改但看不到旧值</td><td>设计如此，Secret 不可读</td><td>直接覆盖一个新值，不需要知道旧的</td></tr>
+            <tr><td>workers.dev 打不开</td><td>网络原因</td><td>绑自定义域名后再验证；或用其他网络环境打开</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>维护动作（都在面板里）</h3>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:36%">想做的事</th><th>面板位置</th></tr></thead>
+          <tbody>
+            <tr><td>改登录密码</td><td>Settings → Variables and Secrets → 覆盖 <code>ADMIN_PASSWORD</code> → Save and Deploy</td></tr>
+            <tr><td>备份数据</td><td>D1 数据库 → 详情页有导出（Export）按钮，下载 .sql</td></tr>
+            <tr><td>看流量与错误</td><td>Worker → Metrics / Logs</td></tr>
+            <tr><td>回滚代码</td><td>Worker → Deployments，选历史版本 Rollback（面板只保留有限版本）</td></tr>
+            <tr><td>删掉整个应用</td><td>Worker → Settings → 底部 Delete；D1 库单独删，注意先导出</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section id="s11">
+      <div class="sec-head"><span class="num">11 / COMPARE</span><h2>两条路线对比</h2></div>
+      <p class="lead">同一套代码，两种部署方式，能力差别集中在「文件结构」和「迭代效率」上。</p>
+
+      <div class="card">
+        <table>
+          <thead><tr><th style="width:24%">能力</th><th style="width:38%">面板路线</th><th>命令行路线</th></tr></thead>
+          <tbody>
+            <tr><td>部署单文件 Worker</td><td>原生支持，网页编辑器粘贴</td><td>原生支持</td></tr>
+            <tr><td>部署 public/ 目录</td><td>需单文件版绕（本手册 08A）</td><td>原生 Assets 绑定</td></tr>
+            <tr><td>变量与机密</td><td>图形界面，改完立即生效</td><td><code>[vars]</code> / <code>secret put</code></td></tr>
+            <tr><td>D1 绑定</td><td>图形界面下拉选库</td><td>写进 <code>wrangler.toml</code></td></tr>
+            <tr><td>改代码</td><td>网页编辑器，无补全、无本地调试</td><td>本地 IDE，可跑测试</td></tr>
+            <tr><td>版本与回滚</td><td>Deployments 列表，有限</td><td><code>versions</code> / <code>rollback</code></td></tr>
+            <tr><td>多人协作</td><td>靠账号权限，改动画布易冲突</td><td>Git 管理，可评审</td></tr>
+            <tr><td>适合阶段</td><td>验证、演示、无终端环境</td><td>长期运营、持续迭代</td></tr>
+          </tbody>
+        </table>
+        <div class="note tip"><b>最实用的组合</b><span>用面板把 Worker、变量、D1、域名都建好（可视化、不容易漏），再用 <code>wrangler deploy</code> 把带静态资源的完整代码推上去。两边共用同一个 Worker，谁也不用重来。</span></div>
+        <div class="note info"><b>想回到命令行细节</b><span>另有一份 <a href="DEPLOY-TUTORIAL.html">Cloudflare Workers 图文部署教程</a>，讲 wrangler 全流程；功能与运维说明在 <a href="DEPLOYMENT-GUIDE.html">DEPLOYMENT-GUIDE.html</a>。</span></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  Cloudflare 面板部署路线 · Workers 和 Pages → 创建应用程序 → Hello World · 2026-12-12
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var code = button.parentElement.querySelector('code');
+      if (!code) return;
+      navigator.clipboard.writeText(code.innerText).then(function () {
+        var old = button.textContent;
+        button.textContent = '已复制';
+        setTimeout(function () { button.textContent = old; }, 1400);
+      });
+    });
+  });
+
+  var bar = document.getElementById('bar');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = max > 0 ? (h.scrollTop / max * 100) + '%' : '0%';
+  }
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('#side a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var idx = sections.indexOf(entry.target);
+      if (idx < 0) return;
+      links.forEach(function (a) { a.classList.remove('on'); });
+      links[idx].classList.add('on');
+    });
+  }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+  sections.forEach(function (s) { if (s) spy.observe(s); });
+</script>
+</body>
+</html>

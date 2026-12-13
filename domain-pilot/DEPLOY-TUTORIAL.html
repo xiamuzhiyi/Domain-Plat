@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudflare Workers 图文部署教程 · Domain Pilot</title>
+<style>
+  :root {
+    --ink: #0f172a; --sub: #475569; --muted: #64748b; --line: #e2e8f0;
+    --paper: #ffffff; --bg: #f6f8fb;
+    --green: #16a34a; --green-soft: #dcfce7;
+    --blue: #2563eb; --blue-soft: #dbeafe;
+    --amber: #d97706; --amber-soft: #fef3c7;
+    --red: #dc2626; --red-soft: #fee2e2;
+    --code: #0b1220; --code-2: #111c2e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.78;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  h1, h2, h3, h4 { line-height: 1.32; margin: 0; }
+  code, pre, .term-body { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+  code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 12.8px; color: #0f172a; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; color: inherit; }
+
+  /* 顶部进度 */
+  .progress { position: fixed; inset: 0 0 auto; height: 3px; background: transparent; z-index: 60; }
+  .progress i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4ade80, #22d3ee); transition: width .12s linear; }
+
+  /* 封面 */
+  .hero {
+    position: relative; overflow: hidden; padding: 66px 24px 58px;
+    background: radial-gradient(820px 400px at 84% -12%, rgba(74,222,128,.26), transparent 65%),
+                radial-gradient(640px 380px at 4% 22%, rgba(37,99,235,.18), transparent 65%),
+                linear-gradient(135deg, #0b1220, #111c2e);
+    color: #f8fafc;
+  }
+  .hero::after {
+    content: ''; position: absolute; inset: auto -8% -140px auto; width: 440px; height: 440px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.08);
+  }
+  .hero-inner { max-width: 1060px; margin: 0 auto; position: relative; z-index: 1; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    border: 1px solid rgba(74,222,128,.4); border-radius: 999px;
+    background: rgba(74,222,128,.1); color: #86efac; font-size: 12px; font-weight: 700; letter-spacing: .6px;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 4px rgba(74,222,128,.16); }
+  .hero h1 { margin: 20px 0 12px; font-size: clamp(30px, 4.6vw, 46px); letter-spacing: -1.2px; }
+  .hero h1 span { color: #4ade80; }
+  .hero p { margin: 0; max-width: 640px; color: #a9b7cb; font-size: 15.5px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .meta span {
+    padding: 7px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px;
+    background: rgba(255,255,255,.04); font-size: 12.5px; color: #cbd5e1;
+  }
+
+  /* 布局 */
+  .layout {
+    max-width: 1180px; margin: 0 auto; padding: 34px 24px 60px;
+    display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 34px; align-items: start;
+  }
+  .side { position: sticky; top: 22px; min-width: 0; }
+  main { min-width: 0; }
+  .side-title { font-size: 11px; letter-spacing: .16em; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+  .side a {
+    display: flex; gap: 9px; align-items: baseline; padding: 7px 10px; border-radius: 8px;
+    color: var(--sub); font-size: 13.2px; border-left: 2px solid transparent;
+  }
+  .side a b { font-size: 11px; color: #94a3b8; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .side a:hover { background: #fff; color: var(--ink); text-decoration: none; }
+  .side a.on { background: #fff; border-left-color: var(--green); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,.05); }
+  .side a.on b { color: var(--green); }
+  .side-note {
+    margin-top: 16px; padding: 12px 13px; border-radius: 10px; background: var(--green-soft);
+    border: 1px solid #bbf7d0; font-size: 12.4px; color: #166534; line-height: 1.6;
+  }
+
+  main > section { margin-bottom: 40px; scroll-margin-top: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .sec-head .num {
+    font-size: 11.5px; font-weight: 800; letter-spacing: .12em; color: var(--green);
+    background: var(--green-soft); border: 1px solid #bbf7d0; padding: 3px 9px; border-radius: 6px;
+  }
+  .sec-head h2 { font-size: clamp(20px, 2.6vw, 25px); letter-spacing: -.5px; }
+  .lead { color: var(--sub); margin: 8px 0 16px; }
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 22px; box-shadow: 0 1px 2px rgba(15,23,42,.04);
+  }
+  .card + .card { margin-top: 14px; }
+  .card h3 { font-size: 15.5px; margin-bottom: 8px; }
+  .card h4 { font-size: 13.6px; margin: 14px 0 6px; color: var(--sub); }
+  ul.plain { margin: 8px 0 0; padding-left: 20px; color: var(--sub); }
+  ul.plain li { margin: 5px 0; }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; font-size: 13.4px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  th { background: #f8fafc; color: var(--sub); font-size: 12.4px; font-weight: 600; }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { font-size: 12.2px; }
+
+  /* 提示条 */
+  .note { display: flex; gap: 10px; padding: 12px 14px; border-radius: 10px; font-size: 13.4px; margin: 14px 0 0; border: 1px solid; overflow-wrap: anywhere; }
+  .note a { overflow-wrap: anywhere; }
+  .note b { flex: none; font-size: 12.4px; }
+  .note.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+  .note.tip { background: var(--green-soft); border-color: #bbf7d0; color: #166534; }
+  .note.warn { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+  .note.danger { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
+  .note code { background: rgba(255,255,255,.6); }
+  .note a { color: inherit; text-decoration: underline; }
+
+  /* 代码块 */
+  .code-wrap { position: relative; margin: 12px 0 0; }
+  pre {
+    margin: 0; padding: 16px 18px; border-radius: 11px; background: var(--code); color: #e2e8f0;
+    font-size: 12.6px; line-height: 1.82; overflow-x: auto; border: 1px solid #1e293b;
+  }
+  .copy {
+    position: absolute; right: 9px; top: 9px; padding: 5px 10px; border: 1px solid #334155;
+    border-radius: 7px; background: #1e293b; color: #cbd5e1; font-size: 11px; cursor: pointer;
+  }
+  .copy:hover { background: #334155; color: #fff; }
+
+  /* 终端 */
+  .term { border-radius: 12px; overflow: hidden; border: 1px solid #1e293b; background: var(--code); margin-top: 12px; }
+  .term-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: var(--code-2); border-bottom: 1px solid #1e293b; }
+  .term-bar i { width: 9px; height: 9px; border-radius: 50%; }
+  .term-bar i:nth-child(1) { background: #f87171; }
+  .term-bar i:nth-child(2) { background: #fbbf24; }
+  .term-bar i:nth-child(3) { background: #4ade80; }
+  .term-bar span { margin-left: 8px; font-size: 11.4px; color: #64748b; font-family: inherit; }
+  .term-body { padding: 13px 16px; font-size: 12.4px; line-height: 1.85; color: #cbd5e1; overflow-x: auto; white-space: pre; }
+  .term-body .p { color: #4ade80; }
+  .term-body .o { color: #94a3b8; }
+  .term-body .d { color: #64748b; }
+  .term-body .ok { color: #86efac; }
+  .term-body .wn { color: #fcd34d; }
+  .term-body .er { color: #fca5a5; }
+  .term-body .hi { color: #7dd3fc; }
+
+  /* 步骤 */
+  .steps { counter-reset: st; margin-top: 8px; }
+  .step-item { position: relative; padding: 0 0 6px 42px; }
+  .step-item::before {
+    counter-increment: st; content: counter(st);
+    position: absolute; left: 0; top: 2px; width: 26px; height: 26px; border-radius: 8px;
+    background: #ecfdf5; color: var(--green); border: 1px solid #bbf7d0;
+    font-size: 13px; font-weight: 800; display: grid; place-items: center;
+  }
+  .step-item + .step-item { margin-top: 10px; }
+  .step-item h4 { margin: 2px 0 4px; font-size: 14.2px; color: var(--ink); }
+  .step-item p { margin: 0; color: var(--sub); font-size: 13.6px; }
+
+  /* 截图 */
+  figure { margin: 0; }
+  .shot { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--line); }
+  figcaption { margin-top: 9px; font-size: 12.4px; color: var(--muted); }
+  .anno { position: relative; }
+  .hot {
+    position: absolute; transform: translate(-50%, -50%);
+    width: 21px; height: 21px; border-radius: 50%; background: var(--green); color: #fff;
+    font-size: 11px; font-weight: 800; display: grid; place-items: center;
+    border: 2px solid #fff; box-shadow: 0 3px 10px rgba(15,23,42,.28);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 12.6px; color: var(--sub); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend b {
+    width: 17px; height: 17px; border-radius: 50%; background: var(--green); color: #fff;
+    font-size: 10.5px; display: grid; place-items: center; flex: none;
+  }
+
+  /* 清单 */
+  .checklist { margin-top: 6px; }
+  .checklist label { display: flex; gap: 11px; align-items: flex-start; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 13.6px; cursor: pointer; }
+  .checklist label:last-child { border-bottom: none; }
+  .checklist input { appearance: none; width: 18px; height: 18px; margin: 4px 0 0; border: 1.5px solid #cbd5e1; border-radius: 5px; flex: none; position: relative; cursor: pointer; }
+  .checklist input:checked { background: var(--green); border-color: var(--green); }
+  .checklist input:checked::after { content: '✓'; position: absolute; inset: 0; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+  .checklist input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .checklist span { color: var(--sub); }
+  .checklist strong { color: var(--ink); }
+
+  /* pill */
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.4px; font-weight: 700; border: 1px solid; }
+  .pill.g { background: var(--green-soft); border-color: #bbf7d0; color: #166534; }
+  .pill.b { background: var(--blue-soft); border-color: #bfdbfe; color: #1e40af; }
+  .pill.a { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+  .pill.r { background: var(--red-soft); border-color: #fecaca; color: #991b1b; }
+
+  /* 结束 */
+  .outro {
+    background: linear-gradient(135deg, #0b1220, #131f34); color: #e2e8f0;
+    border-radius: 16px; padding: 30px 30px 26px; margin-top: 8px;
+  }
+  .outro h2 { font-size: 21px; color: #fff; }
+  .outro p { color: #94a3b8; }
+  .outro .grid-mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 18px; }
+  .outro .grid-mini div { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 10px; padding: 11px 13px; }
+  .outro .grid-mini b { display: block; color: #4ade80; font-size: 11.5px; letter-spacing: .08em; margin-bottom: 3px; }
+  .outro .grid-mini span { font-size: 12.6px; color: #cbd5e1; }
+
+  footer { text-align: center; padding: 26px 24px 50px; color: var(--muted); font-size: 12.4px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 22px 18px 44px; }
+    .side { position: static; display: flex; flex-wrap: wrap; gap: 6px; }
+    .side-title, .side-note { display: none; }
+    .side a { border: 1px solid var(--line); border-left-width: 1px; background: #fff; }
+    .side a.on { border-color: #bbf7d0; }
+  }
+  @media (max-width: 620px) {
+    body { font-size: 14.4px; }
+    .card { padding: 16px; }
+    .hero { padding: 46px 18px 40px; }
+    .step-item { padding-left: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress"><i id="bar"></i></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="badge"><span class="dot"></span> CLOUDFLARE WORKERS · 部署实战</span>
+    <h1>从本地项目到线上域名后台<br><span>七步部署图文教程</span></h1>
+    <p>以 Domain Pilot 为实例，完整走一遍 Workers + D1 + 静态资源的部署链路：每条命令都有真实输出，每个环节都有界面截图，附报错速查与回滚方法。不需要服务器、不需要 Docker、不需要数据库运维。</p>
+    <div class="meta">
+      <span>预计 15 分钟</span>
+      <span>Wrangler 4.173</span>
+      <span>Workers 免费额度够用</span>
+      <span>7 个步骤 · 11 张图</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side" id="side">
+    <div class="side-title">目录</div>
+    <a href="#s0"><b>00</b> 开工前的四件事</a>
+    <a href="#s1"><b>01</b> 安装并登录 Wrangler</a>
+    <a href="#s2"><b>02</b> 创建 D1 数据库</a>
+    <a href="#s3"><b>03</b> 建表与初始数据</a>
+    <a href="#s4"><b>04</b> 配置密钥</a>
+    <a href="#s5"><b>05</b> 本地先跑一遍</a>
+    <a href="#s6"><b>06</b> 部署上线</a>
+    <a href="#s7"><b>07</b> 线上验收</a>
+    <a href="#s8"><b>08</b> 绑定自定义域名</a>
+    <a href="#s9"><b>09</b> 升级 · 备份 · 回滚</a>
+    <a href="#s10"><b>10</b> 报错速查表</a>
+    <a href="#s11"><b>11</b> 配额与费用</a>
+    <a href="#s12"><b>12</b> 一页速查</a>
+    <div class="side-note">建议边看边操作：先跑通 01–04，再执行 06。第 05 步只是推荐项，不影响上线。</div>
+  </aside>
+
+  <main>
+
+    <!-- 00 -->
+    <section id="s0">
+      <div class="sec-head"><span class="num">00 / PREPARE</span><h2>开工前的四件事</h2></div>
+      <p class="lead">部署这件事，真正花时间的不是命令，而是「不知道下一步该看哪里」。先把地图摊开：整个流程只有一条主干，七个节点。</p>
+
+      <div class="card" style="padding:14px">
+        <svg viewBox="0 0 880 250" width="100%" role="img" aria-label="部署流程总览">
+          <!-- 本地 -->
+          <rect x="12" y="86" width="196" height="86" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+          <text x="110" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">你的电脑</text>
+          <text x="110" y="133" text-anchor="middle" font-size="10.5" fill="#64748b">domain-pilot/ 目录</text>
+          <text x="110" y="150" text-anchor="middle" font-size="10.5" fill="#64748b">wrangler 命令行</text>
+          <!-- 箭头 -->
+          <path d="M212 128 H296" stroke="#94a3b8" stroke-width="1.8" fill="none"/>
+          <polygon points="294,123 294,133 304,128" fill="#94a3b8"/>
+          <text x="256" y="120" text-anchor="middle" font-size="10" fill="#64748b">上传</text>
+          <!-- CF -->
+          <rect x="308" y="34" width="252" height="188" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <text x="434" y="56" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">CLOUDFLARE 账号</text>
+          <rect x="324" y="68" width="220" height="44" rx="9" fill="#fff" stroke="#bbf7d0"/>
+          <text x="434" y="87" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Worker（代码）</text>
+          <text x="434" y="102" text-anchor="middle" font-size="10" fill="#64748b">API + 鉴权 + 页面路由</text>
+          <rect x="324" y="120" width="220" height="44" rx="9" fill="#fff" stroke="#bfdbfe"/>
+          <text x="434" y="139" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">D1（数据）</text>
+          <text x="434" y="154" text-anchor="middle" font-size="10" fill="#64748b">domains / app_settings</text>
+          <rect x="324" y="172" width="220" height="34" rx="9" fill="#fff" stroke="#e2e8f0"/>
+          <text x="434" y="193" text-anchor="middle" font-size="11" fill="#0f172a">Assets（HTML / CSS / JS）</text>
+          <!-- 箭头 -->
+          <path d="M564 128 H648" stroke="#94a3b8" stroke-width="1.8" fill="none"/>
+          <polygon points="646,123 646,133 656,128" fill="#94a3b8"/>
+          <text x="606" y="120" text-anchor="middle" font-size="10" fill="#64748b">HTTPS</text>
+          <!-- 用户 -->
+          <rect x="660" y="86" width="208" height="86" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/>
+          <text x="764" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">浏览器 / 手机</text>
+          <text x="764" y="133" text-anchor="middle" font-size="10.5" fill="#64748b">xxx.workers.dev</text>
+          <text x="764" y="150" text-anchor="middle" font-size="10.5" fill="#64748b">或 你的自定义域名</text>
+          <!-- 步骤刻度 -->
+          <g font-size="9.5" fill="#94a3b8">
+            <text x="110" y="222" text-anchor="middle">01 装 CLI · 02 建库 · 03 建表</text>
+            <text x="434" y="238" text-anchor="middle">04 密钥 · 06 部署</text>
+            <text x="764" y="222" text-anchor="middle">07 验收 · 08 绑域名</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>你需要具备</h3>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:24%">项目</th><th>要求</th><th style="width:20%">说明</th></tr></thead>
+          <tbody>
+            <tr><td>Cloudflare 账号</td><td>能登录 dashboard，能创建 Worker 与 D1</td><td><span class="pill g">必需</span></td></tr>
+            <tr><td>Node.js</td><td>22 或更高（<code>node -v</code> 确认）</td><td><span class="pill g">必需</span></td></tr>
+            <tr><td>项目目录</td><td>含 <code>worker.js</code>、<code>wrangler.toml</code>、<code>schema.sql</code></td><td><span class="pill g">必需</span></td></tr>
+            <tr><td>解析平台密钥</td><td>Cloudflare / DNSPod / 阿里云，任选一组</td><td><span class="pill a">可选</span></td></tr>
+            <tr><td>自有域名</td><td>已托管在 Cloudflare 才能一键绑定</td><td><span class="pill a">可选</span></td></tr>
+          </tbody>
+        </table>
+        <h4>环境自检（先把这三条跑一遍）</h4>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>终端 · 项目目录</span></div>
+          <div class="term-body"><span class="p">$</span> node -v
+<span class="o">v22.12.0</span>
+<span class="p">$</span> npm -v
+<span class="o">10.9.0</span>
+<span class="p">$</span> ls wrangler.toml worker.js schema.sql
+<span class="o">schema.sql  worker.js  wrangler.toml</span></div>
+        </div>
+        <div class="note warn"><b>注意</b><span>Node 低于 18 时 <code>wrangler</code> 会直接报 <code>Wrangler requires at least Node.js v18.0.0</code>。Windows 用户建议在项目目录内操作，避免盘符路径带中文或空格导致上传失败。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>三个概念，先对齐</h3>
+        <table>
+          <thead><tr><th style="width:18%">名字</th><th>它是什么</th><th>在本项目里的角色</th></tr></thead>
+          <tbody>
+            <tr><td><b>Worker</b></td><td>跑在 Cloudflare 边缘的一段 JS，收到请求就执行</td><td>一个文件 <code>worker.js</code> 同时干三件事：返回页面、处理 <code>/api/*</code>、校验登录态</td></tr>
+            <tr><td><b>D1</b></td><td>Cloudflare 自带的 SQLite 数据库</td><td>存域名记录与个性化设置；通过 <code>env.DB</code> 访问</td></tr>
+            <tr><td><b>Assets</b></td><td>Worker 附带的静态文件目录</td><td><code>public/</code> 下的 HTML / CSS / JS，通过 <code>env.ASSETS</code> 取</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 01 -->
+    <section id="s1">
+      <div class="sec-head"><span class="num">01 / INSTALL</span><h2>安装并登录 Wrangler</h2></div>
+      <p class="lead">Wrangler 是 Cloudflare 官方 CLI，创建数据库、写密钥、发布、看日志全靠它。装全局还是用 npx？两种都行，下面给出取舍。</p>
+
+      <div class="card">
+        <h3>1.1 安装</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 方式 A：全局安装（之后可直接用 wrangler 命令）
+npm install -g wrangler
+
+# 方式 B：不安装，用 npx 直接跑最新版（推荐，避免版本过期）
+npx wrangler@latest --version</code></pre>
+        </div>
+        <div class="note tip"><b>建议</b><span>本项目所有命令都写成 <code>wrangler xxx</code>。如果你选方式 B，把命令里的 <code>wrangler</code> 换成 <code>npx wrangler@latest</code> 即可，其余参数完全一样。</span></div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>验证安装</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler --version
+<span class="ok"> ⛅️ wrangler 4.173.1</span></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>1.2 登录：一次浏览器授权</h3>
+        <p class="lead" style="margin:8px 0 0"><code>wrangler login</code> 会打开浏览器，你在页面上点一次允许，授权凭证就写到本地配置里，之后所有命令都不再需要密码。</p>
+
+        <div style="padding:12px 0 4px">
+          <svg viewBox="0 0 880 190" width="100%" role="img" aria-label="Wrangler 登录授权流程">
+            <rect x="8" y="46" width="188" height="96" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="102" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">① 终端执行</text>
+            <text x="102" y="90" text-anchor="middle" font-size="10" fill="#475569" font-family="monospace">wrangler login</text>
+            <text x="102" y="110" text-anchor="middle" font-size="9.6" fill="#64748b">生成一次性授权链接</text>
+            <text x="102" y="128" text-anchor="middle" font-size="9.6" fill="#64748b">并监听本地回调端口</text>
+
+            <path d="M200 94 H246" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="244,89 244,99 254,94" fill="#94a3b8"/>
+
+            <rect x="258" y="46" width="188" height="96" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="352" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">② 浏览器打开</text>
+            <text x="352" y="90" text-anchor="middle" font-size="9.6" fill="#64748b">Cloudflare 授权页</text>
+            <text x="352" y="110" text-anchor="middle" font-size="9.6" fill="#64748b">显示「Wrangler 请求访问」</text>
+            <text x="352" y="128" text-anchor="middle" font-size="9.6" fill="#64748b">选择对应账号</text>
+
+            <path d="M450 94 H496" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="494,89 494,99 504,94" fill="#94a3b8"/>
+
+            <rect x="508" y="46" width="150" height="96" rx="11" fill="#fff" stroke="#bbf7d0" stroke-width="1.5"/>
+            <text x="583" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">③ 点击允许</text>
+            <text x="583" y="90" text-anchor="middle" font-size="9.6" fill="#64748b">页面回跳 localhost</text>
+            <text x="583" y="110" text-anchor="middle" font-size="9.6" fill="#64748b">终端显示 Successfully</text>
+            <text x="583" y="128" text-anchor="middle" font-size="9.6" fill="#64748b">logged in</text>
+
+            <path d="M662 94 H708" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="706,89 706,99 716,94" fill="#94a3b8"/>
+
+            <rect x="720" y="46" width="152" height="96" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="796" y="70" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">④ 写入本地</text>
+            <text x="796" y="90" text-anchor="middle" font-size="9.4" fill="#475569" font-family="monospace">~/.wrangler/</text>
+            <text x="796" y="108" text-anchor="middle" font-size="9.6" fill="#64748b">凭证长期有效</text>
+            <text x="796" y="126" text-anchor="middle" font-size="9.6" fill="#64748b">后续命令免登录</text>
+          </svg>
+        </div>
+
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler login</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>登录过程</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler login
+<span class="o">Attempting to login via OAuth...</span>
+<span class="o">Opening a link in your default browser: https://dash.cloudflare.com/oauth2/auth?response_type=code&amp;client_id=...</span>
+<span class="ok">Successfully logged in.</span>
+<span class="p">$</span> wrangler whoami
+<span class="o">Getting User settings...</span>
+<span class="o">You are logged in with an OAuth Token, associated with the email</span>
+<span class="o">you@example.com.</span>
+<span class="d">┌──────────────┬──────────────────────────────────┐</span>
+<span class="d">│ Account Name │ Account ID                       │</span>
+<span class="d">├──────────────┼──────────────────────────────────┤</span>
+<span class="d">│ My Account   │ 0123456789abcdef0123456789abcdef │</span>
+<span class="d">└──────────────┴──────────────────────────────────┘</span></div>
+        </div>
+        <div class="note info"><b>无浏览器 / CI 环境</b><span>改用 API Token：<code>export CLOUDFLARE_API_TOKEN=...</code> 加 <code>export CLOUDFLARE_ACCOUNT_ID=...</code>。Token 在 dashboard → My Profile → API Tokens 创建，模板选 <b>Edit Cloudflare Workers</b>，D1 相关权限一起勾上。</span></div>
+        <div class="note warn"><b>登录失败常见三种</b><span>① 浏览器没弹出：手动复制终端里的链接；② 回调端口被占用：关闭 VPN/代理的本地拦截或换端口；③ 公司网络拦截 OAuth：改走 API Token 方式。</span></div>
+      </div>
+    </section>
+
+    <!-- 02 -->
+    <section id="s2">
+      <div class="sec-head"><span class="num">02 / CREATE D1</span><h2>创建 D1 数据库</h2></div>
+      <p class="lead">这一步会拿到一个 UUID。它必须写进 <code>wrangler.toml</code>，否则 Worker 运行时根本找不到库。</p>
+
+      <div class="card">
+        <h3>2.1 执行创建</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 create domain-pilot-db</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>创建 D1（示例输出，ID 与区域因账号而异）</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler d1 create domain-pilot-db
+<span class="ok">✅ Successfully created DB 'domain-pilot-db' in region APAC</span>
+<span class="o">Created your new D1 database.</span>
+
+<span class="o">{</span>
+<span class="o">  "d1_databases": [</span>
+<span class="o">    {</span>
+<span class="o">      "binding": "DB",</span>
+<span class="o">      "database_name": "domain-pilot-db",</span>
+<span class="hi">      "database_id": "a1b2c3d4-5e6f-7890-abcd-ef1234567890"</span>
+<span class="o">    }</span>
+<span class="o">  ]</span>
+<span class="o">}</span></div>
+        </div>
+        <div class="note tip"><b>要复制的是哪一段</b><span><code>database_id</code> 后面那串 UUID —— 唯一属于你的库标识。<code>binding</code>（<code>DB</code>）是代码里引用它的变量名，本项目已经固定为 <code>DB</code>，不要改。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>2.2 填进 wrangler.toml</h3>
+        <p class="lead" style="margin:8px 0 0">打开项目里的 <code>wrangler.toml</code>，把第 10 行的占位符替换掉。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>name = "domain-pilot"
+main = "worker.js"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "domain-pilot-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"   # ← 换成上一步的 UUID
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[observability]
+enabled = true</code></pre>
+        </div>
+        <h4>每个字段在做什么</h4>
+        <table>
+          <thead><tr><th style="width:26%">字段</th><th>作用</th><th style="width:22%">能乱改吗</th></tr></thead>
+          <tbody>
+            <tr><td><code>name</code></td><td>Worker 名称，同时决定 <code>name.&lt;账号&gt;.workers.dev</code> 地址</td><td>可改，改完等于发布另一个 Worker</td></tr>
+            <tr><td><code>main</code></td><td>入口文件</td><td>不要改</td></tr>
+            <tr><td><code>compatibility_date</code></td><td>锁定运行时行为，避免平台升级悄悄改变语义</td><td>可改，建议保持当前值</td></tr>
+            <tr><td><code>database_id</code></td><td>指向真实 D1 实例</td><td><b>必须改</b>，占位符不换会部署失败</td></tr>
+            <tr><td><code>[assets]</code></td><td>把 <code>public/</code> 作为静态资源一起上传</td><td>不要改</td></tr>
+            <tr><td><code>run_worker_first</code></td><td>先让 Worker 处理请求（鉴权、<code>/api/*</code>），再决定是否回退到静态文件</td><td>不要改，关掉会导致接口 404</td></tr>
+            <tr><td><code>[observability]</code></td><td>开启日志采样，<code>wrangler tail</code> 才能看到输出</td><td>可关，但排错会变难</td></tr>
+          </tbody>
+        </table>
+        <div class="note danger"><b>最常见的部署失败</b><span>忘了替换 <code>database_id</code>，发布时报 <code>Couldn't find a D1 database with binding DB</code> 或直接 500。改完记得保存文件。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>2.3 确认绑定成功</h3>
+        <p class="lead" style="margin:8px 0 0">不急着部署，先让 Wrangler 解析一次配置，看它有没有正确认出 D1。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler deploy --dry-run --outdir=dist</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>dry-run 真实输出（本项目实测）</span></div>
+          <div class="term-body"><span class="wn">▲ [WARNING] Proxy environment variables detected. We'll use your proxy for fetch requests.</span>
+
+<span class="ok"> ⛅️ wrangler 4.173.1</span>
+<span class="o">────────────────────</span>
+<span class="ok">✨ Read 3 files from the assets directory</span> <span class="d">C:\...\domain-pilot\public</span>
+<span class="o">Total Upload: 42.94 KiB / gzip: 11.69 KiB</span>
+<span class="o">Your Worker has access to the following bindings:</span>
+<span class="o">Binding                           Resource</span>
+<span class="ok">env.DB (domain-pilot-db)          D1 Database</span>
+<span class="ok">env.ASSETS                        Assets</span>
+
+<span class="o">--dry-run: exiting now.</span></div>
+        </div>
+        <div class="note info"><b>看到这两行就对了</b><span><code>env.DB</code> 显示为 <b>D1 Database</b>、<code>env.ASSETS</code> 显示为 <b>Assets</b>，说明绑定关系被正确解析。dry-run 只打包不上传，随便跑。</span></div>
+        <div class="note warn"><b>代理警告可以忽略</b><span>如果你开了系统代理，会看到 <code>Proxy environment variables detected</code>。它只影响 Wrangler 自己的网络请求，不影响部署结果。</span></div>
+      </div>
+    </section>
+
+    <!-- 03 -->
+    <section id="s3">
+      <div class="sec-head"><span class="num">03 / SCHEMA</span><h2>建表与初始数据</h2></div>
+      <p class="lead">D1 建好后是个空库。执行 <code>schema.sql</code> 才会建出两张表，并写入 5 条示例数据，方便你登录后立刻看到界面长什么样。</p>
+
+      <div class="card">
+        <h3>3.1 两张表各管什么</h3>
+        <div style="padding:10px 0 2px">
+          <svg viewBox="0 0 880 234" width="100%" role="img" aria-label="D1 表结构">
+            <rect x="10" y="16" width="414" height="202" rx="12" fill="#fff" stroke="#bbf7d0" stroke-width="1.6"/>
+            <text x="28" y="42" font-size="12.5" font-weight="700" fill="#0f172a">domains　域名资产</text>
+            <text x="404" y="42" text-anchor="end" font-size="10" fill="#16a34a">主表</text>
+            <g font-size="10.2" fill="#475569" font-family="monospace">
+              <text x="28" y="66">id · name · term · status</text>
+              <text x="28" y="86">dns_provider · registrar</text>
+              <text x="28" y="106">expires_at · cert_expires_at</text>
+              <text x="28" y="126">ips · tags · note · auto_renew</text>
+              <text x="28" y="146">registered_at · rdap_status</text>
+              <text x="28" y="166">dns_records · dns_source</text>
+              <text x="28" y="186">synced_at · created_at · updated_at</text>
+            </g>
+            <text x="28" y="208" font-size="9.6" fill="#64748b">name 唯一索引 + expires_at / status 普通索引</text>
+
+            <rect x="456" y="16" width="414" height="120" rx="12" fill="#fff" stroke="#bfdbfe" stroke-width="1.6"/>
+            <text x="474" y="42" font-size="12.5" font-weight="700" fill="#0f172a">app_settings　个性化</text>
+            <text x="850" y="42" text-anchor="end" font-size="10" fill="#2563eb">键值表</text>
+            <g font-size="10.2" fill="#475569" font-family="monospace">
+              <text x="474" y="66">key（avatar / background / accent）</text>
+              <text x="474" y="86">value（图片为 Data URL，主题色为 #RRGGBB）</text>
+              <text x="474" y="106">updated_at</text>
+            </g>
+
+            <rect x="456" y="152" width="414" height="66" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+            <text x="474" y="176" font-size="11" font-weight="700" fill="#0f172a">索引与默认值</text>
+            <text x="474" y="196" font-size="9.8" fill="#64748b">term 默认「一年期」· status 默认「使用中」· auto_renew 默认 0</text>
+          </svg>
+        </div>
+        <div class="note info"><b>两张表需要分开建吗</b><span>不需要。<code>schema.sql</code> 是幂等的（都带 <code>IF NOT EXISTS</code>），一次执行会把两张表和索引全部建好。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>3.2 执行建表</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 线上库（--remote，必加，否则只改本地模拟库）
+wrangler d1 execute domain-pilot-db --remote --file=./schema.sql</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>执行结果</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler d1 execute domain-pilot-db --remote --file=./schema.sql
+<span class="o">🚣 Executed 24 commands in 1.42 seconds</span>
+<span class="d">┌──────────────────────────────────────┬──────────┐</span>
+<span class="d">│ Total queries executed               │ 24       │</span>
+<span class="d">│ Rows read                            │ 5        │</span>
+<span class="d">│ Rows written                         │ 38       │</span>
+<span class="d">└──────────────────────────────────────┴──────────┘</span></div>
+        </div>
+        <h4>校验：库里到底有没有数据</h4>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 execute domain-pilot-db --remote --command="SELECT count(*) AS n FROM domains;"</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>期望结果</span></div>
+          <div class="term-body"><span class="o">┌───────┐</span>
+<span class="o">│ n     │</span>
+<span class="o">├───────┤</span>
+<span class="ok">│ 5     │</span>
+<span class="o">└───────┘</span></div>
+        </div>
+        <div class="note danger"><b>--remote 与 --local 千万别混</b><span>不带 <code>--remote</code> 时命令只作用于本地 <code>.wrangler/state</code> 里的模拟库，线上仍然是空表，登录后表现为「列表为空」或接口 500 报 <code>no such table: domains</code>。同理，<code>npm run db:init</code> 已内置 <code>--remote</code>。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>3.3 示例数据要不要留</h3>
+        <p class="lead" style="margin:8px 0 0"><code>schema.sql</code> 末尾有 5 条演示域名（第一条就是界面截图里的 <code>nvpusa.pua</code>）。想看清楚界面就留着，正式使用前清空：</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 execute domain-pilot-db --remote --command="DELETE FROM domains;"</code></pre>
+        </div>
+        <div class="note tip"><b>想留着看又怕混在真实资产里</b><span>可以先不删，等自己导入第一条真实域名后再清空；或者把示例域名状态改成「已停用」，用状态筛选区分开。</span></div>
+      </div>
+    </section>
+
+    <!-- 04 -->
+    <section id="s4">
+      <div class="sec-head"><span class="num">04 / SECRETS</span><h2>配置密钥</h2></div>
+      <p class="lead">登录密码和会话签名密钥必须要配，否则 Worker 启动后直接报「管理员密码未配置」。解析平台的密钥按需追加。</p>
+
+      <div class="card">
+        <h3>4.1 必填的两条</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler secret put ADMIN_PASSWORD
+wrangler secret put SESSION_SECRET</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>交互式输入（输入内容不回显）</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler secret put ADMIN_PASSWORD
+<span class="o">✔ Enter a secret value:</span> <span class="d">••••••••</span>
+<span class="ok">✨ Success! Uploaded secret ADMIN_PASSWORD</span>
+
+<span class="p">$</span> wrangler secret put SESSION_SECRET
+<span class="o">✔ Enter a secret value:</span> <span class="d">••••••••••••••••••••••••••••••••</span>
+<span class="ok">✨ Success! Uploaded secret SESSION_SECRET</span></div>
+        </div>
+        <h4>SESSION_SECRET 用随机串，别手打</h4>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># macOS / Linux
+openssl rand -hex 32
+
+# Windows PowerShell
+[Convert]::ToHexString((1..32 | ForEach-Object { Get-Random -Max 256 }))</code></pre>
+        </div>
+        <div class="note warn"><b>密钥只写不读</b><span>Secret 上传后连你自己也查不到明文，只能覆盖。改密码就是再执行一次 <code>wrangler secret put ADMIN_PASSWORD</code>；忘记也没关系，直接覆盖。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>4.2 可选的解析平台密钥</h3>
+        <p class="lead" style="margin:8px 0 0">不配也能用——解析记录会退回公共 DNS-over-HTTPS；配了才能读到精确 TTL、线路和代理状态。按你域名实际托管在哪家，配一组就够。</p>
+        <table style="margin-top:10px">
+          <thead><tr><th style="width:22%">变量</th><th>作用</th><th style="width:24%">权限建议</th></tr></thead>
+          <tbody>
+            <tr><td><code>CF_API_TOKEN</code></td><td>读取 Cloudflare 托管域名的解析记录与代理状态</td><td>Zone:Read + DNS:Read</td></tr>
+            <tr><td><code>DNSPOD_SECRET_ID</code><br><code>DNSPOD_SECRET_KEY</code></td><td>读取腾讯云 DNSPod 的解析记录与线路</td><td>QcloudDNSPodReadOnlyAccess</td></tr>
+            <tr><td><code>ALIYUN_ACCESS_KEY_ID</code><br><code>ALIYUN_ACCESS_KEY_SECRET</code></td><td>读取阿里云云解析的记录、线路与权重</td><td>AliyunDNSReadOnlyAccess</td></tr>
+          </tbody>
+        </table>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 只配 Cloudflare
+wrangler secret put CF_API_TOKEN
+
+# 只配腾讯云
+wrangler secret put DNSPOD_SECRET_ID
+wrangler secret put DNSPOD_SECRET_KEY
+
+# 只配阿里云
+wrangler secret put ALIYUN_ACCESS_KEY_ID
+wrangler secret put ALIYUN_ACCESS_KEY_SECRET</code></pre>
+        </div>
+        <div class="note danger"><b>不要给写权限</b><span>本平台只读解析记录，绝不修改 DNS。给只读权限已经足够；如果 Token 泄漏，损失面也仅限于信息暴露。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>4.3 确认密钥都进去了</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler secret list</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>只显示名称，不显示值</span></div>
+          <div class="term-body"><span class="o">[</span>
+<span class="o">  { "name": "ADMIN_PASSWORD", "type": "secret_text" },</span>
+<span class="o">  { "name": "SESSION_SECRET", "type": "secret_text" },</span>
+<span class="ok">  { "name": "CF_API_TOKEN", "type": "secret_text" }</span>
+<span class="o">]</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 -->
+    <section id="s5">
+      <div class="sec-head"><span class="num">05 / LOCAL RUN</span><h2>本地先跑一遍（推荐）</h2></div>
+      <p class="lead">本地服务复用同一份 <code>worker.js</code>，只是用 Node 内置 SQLite 替代 D1。先在本机把流程走通，再发布，能省掉来回改线上配置的时间。</p>
+
+      <div class="card">
+        <h3>5.1 启动</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>npm run dev        # http://localhost:8787，密码 admin
+npm run test       # 另开终端，38 项 API 冒烟测试</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>本地启动</span></div>
+          <div class="term-body"><span class="p">$</span> npm run dev
+
+<span class="ok">Domain Pilot 本地预览：http://localhost:8787</span>
+<span class="o">默认登录密码：admin</span></div>
+        </div>
+        <figure style="margin-top:14px">
+          <img class="shot" src="guide-images/domain-pilot-overview.png" alt="本地运行后的概览页">
+          <figcaption>本地打开 <code>localhost:8787</code> 的样子。四张卡片显示实时统计，点任意一张即筛选。</figcaption>
+        </figure>
+        <div class="note tip"><b>为什么命令里带 ipv4first</b><span><code>node --dns-result-order=ipv4first</code> 是给 Windows 环境兜底的：部分网络下 RDAP / DoH 请求优先走 IPv6 会超时。线上 Cloudflare 出口没有这个问题。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>5.2 跑一遍断言</h3>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>npm run test 尾部输出</span></div>
+          <div class="term-body"><span class="p">$</span> npm run test
+<span class="ok">  PASS</span> <span class="o">未登录访问被拦截</span>
+<span class="ok">  PASS</span> <span class="o">到期筛选与统计口径一致</span>
+<span class="ok">  PASS</span> <span class="o">RDAP 注册信息读取成功</span>
+<span class="ok">  PASS</span> <span class="o">非 CF 域名也能读取公开解析记录</span>
+<span class="ok">  PASS</span> <span class="o">头像与主题色保存成功</span>
+
+<span class="ok">结果：38 项通过，0 项失败</span></div>
+        </div>
+        <div class="note info"><b>测试会改数据吗</b><span>会：它新增、编辑、续期、删除一个临时域名，最后恢复成 5 条。所以请对着本地库跑，不要指向线上地址。</span></div>
+      </div>
+    </section>
+
+    <!-- 06 -->
+    <section id="s6">
+      <div class="sec-head"><span class="num">06 / DEPLOY</span><h2>部署上线</h2></div>
+      <p class="lead">一条命令。Wrangler 会打包 <code>worker.js</code>、上传 <code>public/</code>、绑定 D1 与密钥，最后给你一个 <code>workers.dev</code> 地址。</p>
+      <div class="note info"><b>不想用命令行？</b><span>也可以全程在 Cloudflare 面板里点：Workers 和 Pages → 创建应用程序 → Hello World 起步。那条路线单独写了一份 <a href="DASHBOARD-DEPLOY.html">面板部署手册</a>，包含「面板不能上传 public/ 目录」的解决办法。</span></div>
+
+      <div class="card">
+        <h3>6.1 正式发布</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler deploy</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>发布过程（示例输出）</span></div>
+          <div class="term-body"><span class="p">$</span> wrangler deploy
+
+<span class="ok"> ⛅️ wrangler 4.173.1</span>
+<span class="o">────────────────────</span>
+<span class="ok">✨ Read 3 files from the assets directory</span> <span class="d">...\domain-pilot\public</span>
+<span class="o">Total Upload: 42.94 KiB / gzip: 11.69 KiB</span>
+<span class="o">Your Worker has access to the following bindings:</span>
+<span class="o">- D1 Databases:</span>
+<span class="o">  - DB (domain-pilot-db)</span>
+<span class="o">- Assets:</span>
+<span class="o">  - ASSETS</span>
+<span class="ok">Uploaded domain-pilot (2.31 sec)</span>
+<span class="ok">Deployed domain-pilot triggers (0.62 sec)</span>
+<span class="hi">  https://domain-pilot.&lt;你的账号&gt;.workers.dev</span>
+<span class="o">Current Version ID: 8f3c1e2a-...</span></div>
+        </div>
+        <h4>输出里哪几行最重要</h4>
+        <table style="margin-top:8px">
+          <thead><tr><th style="width:30%">行</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><td><code>Read 3 files ...</code></td><td>静态资源被识别到 3 个文件（index.html / styles.css / app.js）</td></tr>
+            <tr><td><code>Total Upload</code></td><td>包体大小；免费计划上限 64 MiB，本项目才几十 KB</td></tr>
+            <tr><td><code>- DB (domain-pilot-db)</code></td><td>D1 绑定成功，运行时可访问 <code>env.DB</code></td></tr>
+            <tr><td><code>https://...workers.dev</code></td><td>你的线上地址，直接打开就能用</td></tr>
+            <tr><td><code>Current Version ID</code></td><td>本次发布的版本号，回滚时要用</td></tr>
+          </tbody>
+        </table>
+        <div class="note tip"><b>部署是原子的</b><span>新版本全部上传并校验通过才切流量，中途失败旧版本继续服务。所以白天随时可以发布，不会出现「改到一半打不开」。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>6.2 如果你想先看包再发</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler deploy --dry-run --outdir=dist    # 只打包到 dist/，不上传
+ls dist                                     # 检查产物</code></pre>
+        </div>
+        <div class="note info"><b>什么时候值得 dry-run</b><span>改过 <code>wrangler.toml</code>、换过入口文件、或者刚升级 Wrangler 版本时。它能提前暴露绑定错误，比发布失败后再排查快得多。</span></div>
+      </div>
+    </section>
+
+    <!-- 07 -->
+    <section id="s7">
+      <div class="sec-head"><span class="num">07 / VERIFY</span><h2>线上验收</h2></div>
+      <p class="lead">打开 Wrangler 输出的地址，用第 04 步设置的 <code>ADMIN_PASSWORD</code> 登录。下面是验收顺序，照着点一遍就知道有没有问题。</p>
+
+      <div class="card">
+        <figure class="anno">
+          <img class="shot" src="guide-images/domain-pilot-domains.png" alt="线上域名管理列表">
+          <span class="hot" style="left:4.9%;top:17%">1</span>
+          <span class="hot" style="left:24%;top:33.7%">2</span>
+          <span class="hot" style="left:56%;top:33.7%">3</span>
+          <span class="hot" style="left:76%;top:33.7%">4</span>
+          <span class="hot" style="left:94%;top:33.7%">5</span>
+          <figcaption>线上域名列表页，五个标注对应下面五条验收要点。</figcaption>
+        </figure>
+        <div class="legend">
+          <span><b>1</b> 侧边导航与登录态</span>
+          <span><b>2</b> 域名 + 期限 / 状态标签</span>
+          <span><b>3</b> DNS 服务商与注册商</span>
+          <span><b>4</b> 域名到期与证书到期</span>
+          <span><b>5</b> 已续期 / 编辑 / 删除</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>逐项打勾</h3>
+        <div class="checklist">
+          <label><input type="checkbox"><span><strong>能登录</strong>：输入密码后进入概览，刷新页面仍保持登录（说明 Cookie 与 <code>SESSION_SECRET</code> 正常）</span></label>
+          <label><input type="checkbox"><span><strong>列表有数据</strong>：看到 5 条示例域名；如果为空，说明建表命令漏了 <code>--remote</code></span></label>
+          <label><input type="checkbox"><span><strong>统计卡片正确</strong>：全部 5 / 正常 3 / 临到期 1 / 已到期 1，点「已到期」只显示 1 条</span></label>
+          <label><input type="checkbox"><span><strong>自动导入可用</strong>：输入一个真实域名能拉到注册商与到期日（RDAP 走公网，无需密钥）</span></label>
+          <label><input type="checkbox"><span><strong>解析记录来源正确</strong>：预览里标签显示 <code>CLOUDFLARE</code> / <code>DNSPOD</code> / <code>ALIYUN</code> / <code>PUBLIC DNS</code></span></label>
+          <label><input type="checkbox"><span><strong>写操作正常</strong>：新增一条域名 → 点「已续期」→ 到期日顺延一年 → 删除</span></label>
+          <label><input type="checkbox"><span><strong>导出生效</strong>：数据导出页点 CSV，浏览器下载文件不为空</span></label>
+          <label><input type="checkbox"><span><strong>个性化保存</strong>：换主题色并刷新，颜色仍保留（说明 D1 写入成功）</span></label>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>出问题就看实时日志</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler tail</code></pre>
+        </div>
+        <div class="term">
+          <div class="term-bar"><i></i><i></i><i></i><span>浏览器操作时，日志会实时滚出来</span></div>
+          <div class="term-body"><span class="o">Connected to domain-pilot. Streaming logs...</span>
+<span class="o">GET https://domain-pilot.xxx.workers.dev/api/domains</span> <span class="ok">200 OK</span>
+<span class="o">POST https://domain-pilot.xxx.workers.dev/api/import/lookup</span> <span class="ok">200 OK</span>
+<span class="o">POST https://domain-pilot.xxx.workers.dev/api/domains</span> <span class="er">500 Internal Server Error</span>
+<span class="er">D1_ERROR: no such table: domains</span></div>
+        </div>
+        <div class="note tip"><b>怎么用最快</b><span>开着 <code>wrangler tail</code>，在页面上点一次出问题的操作，看最后一条报错。D1 相关错误会直接打 <code>D1_ERROR</code> 前缀，一眼能分辨是代码问题还是数据库问题。</span></div>
+      </div>
+    </section>
+
+    <!-- 08 -->
+    <section id="s8">
+      <div class="sec-head"><span class="num">08 / DOMAIN</span><h2>绑定自定义域名</h2></div>
+      <p class="lead"><code>workers.dev</code> 在国内访问不稳定，正式使用建议绑自有域名。前提：域名已托管在同一个 Cloudflare 账号下。</p>
+
+      <div class="card">
+        <h3>8.1 两种方式，选一种</h3>
+        <div style="padding:10px 0 2px">
+          <svg viewBox="0 0 880 168" width="100%" role="img" aria-label="自定义域名绑定流程">
+            <rect x="8" y="34" width="200" height="88" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="108" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">① 进入 Worker</text>
+            <text x="108" y="78" text-anchor="middle" font-size="9.6" fill="#64748b">Dashboard → Workers &amp; Pages</text>
+            <text x="108" y="95" text-anchor="middle" font-size="9.6" fill="#64748b">点你的 Worker 名称</text>
+
+            <path d="M212 78 H256" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="254,73 254,83 264,78" fill="#94a3b8"/>
+
+            <rect x="268" y="34" width="210" height="88" rx="11" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="373" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">② Settings → Domains</text>
+            <text x="373" y="78" text-anchor="middle" font-size="9.6" fill="#64748b">找到 Domains &amp; Routes</text>
+            <text x="373" y="95" text-anchor="middle" font-size="9.6" fill="#64748b">点 Add → Custom domain</text>
+
+            <path d="M482 78 H526" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="524,73 524,83 534,78" fill="#94a3b8"/>
+
+            <rect x="538" y="34" width="164" height="88" rx="11" fill="#fff" stroke="#bbf7d0" stroke-width="1.6"/>
+            <text x="620" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">③ 输入域名</text>
+            <text x="620" y="78" text-anchor="middle" font-size="9.6" fill="#64748b">如 domain.example.com</text>
+            <text x="620" y="95" text-anchor="middle" font-size="9.6" fill="#64748b">点 Add domain</text>
+
+            <path d="M706 78 H750" stroke="#94a3b8" stroke-width="1.6" fill="none"/>
+            <polygon points="748,73 748,83 758,78" fill="#94a3b8"/>
+
+            <rect x="762" y="34" width="110" height="88" rx="11" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <text x="817" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">④ 等证书</text>
+            <text x="817" y="78" text-anchor="middle" font-size="9.6" fill="#64748b">状态变 Active</text>
+            <text x="817" y="95" text-anchor="middle" font-size="9.6" fill="#64748b">通常 1–3 分钟</text>
+
+            <text x="440" y="150" text-anchor="middle" font-size="9.8" fill="#94a3b8">DNS 记录由 Cloudflare 自动创建，不需要手动加 CNAME</text>
+          </svg>
+        </div>
+
+        <h4>方式 B：写进配置，一条命令搞定</h4>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># wrangler.toml 追加
+[[routes]]
+pattern = "domain.example.com/*"
+zone_name = "example.com"</code></pre>
+        </div>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler deploy        # 重新发布后生效</code></pre>
+        </div>
+        <div class="note info"><b>两种方式的差别</b><span>Dashboard 方式会同时创建一条 Custom Domain 记录，删除时自动清 DNS；<code>[[routes]]</code> 方式依赖已存在的 DNS 记录，适合写进代码仓库做版本管理。二选一即可，别两边同时配同一域名。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>8.2 生效检查</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>curl -s -o /dev/null -w "%{http_code}\n" https://domain.example.com/api/health</code></pre>
+        </div>
+        <table style="margin-top:12px">
+          <thead><tr><th style="width:26%">现象</th><th>含义与处理</th></tr></thead>
+          <tbody>
+            <tr><td>返回 <code>200</code></td><td>域名生效，证书已签发</td></tr>
+            <tr><td><code>522</code> / <code>523</code></td><td>Cloudflare 连不到源站；确认域名确实指向该 Worker，且 Worker 未报错</td></tr>
+            <tr><td><code>526</code> / 证书错误</td><td>证书还在签发中，等 1–3 分钟；或该域名有冲突的旧 DNS 记录</td></tr>
+            <tr><td>跳回 workers.dev</td><td>自定义域未激活，检查 Domains &amp; Routes 里的状态</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 09 -->
+    <section id="s9">
+      <div class="sec-head"><span class="num">09 / MAINTAIN</span><h2>升级 · 备份 · 回滚</h2></div>
+      <p class="lead">上线只是开始。这一节是「以后怎么改」的答案。</p>
+
+      <div class="card">
+        <h3>9.1 代码升级</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 拉新代码后
+wrangler deploy
+
+# 结构有变化时，先跑迁移脚本（都是幂等的，可重复执行）
+wrangler d1 execute domain-pilot-db --remote --file=./migration-002-import.sql
+wrangler d1 execute domain-pilot-db --remote --file=./migration-003-settings.sql</code></pre>
+        </div>
+        <div class="note warn"><b>顺序很重要</b><span>先迁移再部署。新代码可能读新字段，反过来的话会在一瞬间出现 <code>no such column</code>。本项目迁移脚本只加列不删列，所以「先迁移」永远安全。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>9.2 数据备份</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 export domain-pilot-db --remote --output=backup.sql</code></pre>
+        </div>
+        <div class="note info"><b>还有个免费的后悔药</b><span>D1 自带 Time Travel：免费计划可回滚到 7 天内的任意时间点。<code>wrangler d1 time-travel restore domain-pilot-db --timestamp="2026-12-12T10:00:00Z"</code>。导出的 SQL 建议同时留一份在本地。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>9.3 回滚到上一个版本</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler versions list                     # 看历史版本
+wrangler rollback                          # 回到上一个版本
+wrangler rollback &lt;version-id&gt;             # 回到指定版本</code></pre>
+        </div>
+        <div class="note tip"><b>回滚不会回滚数据</b><span>版本回滚只换代码，D1 里的数据不动。如果新版本写坏了数据，需要配合 Time Travel 一起恢复。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>9.4 日常维护命令</h3>
+        <table>
+          <thead><tr><th style="width:40%">命令</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><code>wrangler tail</code></td><td>实时日志，排错第一入口</td></tr>
+            <tr><td><code>wrangler deployments list</code></td><td>查看发布历史</td></tr>
+            <tr><td><code>wrangler secret list</code></td><td>确认密钥名是否存在</td></tr>
+            <tr><td><code>wrangler d1 info domain-pilot-db</code></td><td>库大小、区域、创建时间</td></tr>
+            <tr><td><code>wrangler whoami</code></td><td>确认当前登录账号没错</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10">
+      <div class="sec-head"><span class="num">10 / TROUBLESHOOT</span><h2>报错速查表</h2></div>
+      <p class="lead">下面每条都是真实会遇到的报错串。按「报错原文 → 原因 → 处理」对照，比盲试快。</p>
+
+      <div class="card">
+        <table>
+          <thead><tr><th style="width:34%">报错 / 现象</th><th style="width:30%">原因</th><th>处理</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>You are not authenticated</code> / <code>Authentication error [code: 10000]</code></td>
+              <td>未登录或 token 失效</td>
+              <td><code>wrangler login</code>；CI 环境设置 <code>CLOUDFLARE_API_TOKEN</code></td>
+            </tr>
+            <tr>
+              <td><code>Couldn't find a D1 database with binding DB</code></td>
+              <td><code>database_id</code> 还是占位符，或填错 UUID</td>
+              <td>重新 <code>wrangler d1 list</code> 取正确 ID 填回 <code>wrangler.toml</code></td>
+            </tr>
+            <tr>
+              <td>页面能开但接口 500，日志 <code>D1_ERROR: no such table: domains</code></td>
+              <td>建表命令漏了 <code>--remote</code>，只改了本地库</td>
+              <td>补跑 <code>wrangler d1 execute ... --remote --file=./schema.sql</code></td>
+            </tr>
+            <tr>
+              <td>登录提示「管理员密码未配置」</td>
+              <td><code>ADMIN_PASSWORD</code> 或 <code>SESSION_SECRET</code> 缺失</td>
+              <td>补 <code>wrangler secret put</code>，无需重新部署（Secret 立即生效）</td>
+            </tr>
+            <tr>
+              <td>改完代码线上没变化</td>
+              <td>忘了 <code>wrangler deploy</code>，或改了另一个同名 Worker</td>
+              <td><code>wrangler whoami</code> 确认账号，再重新发布</td>
+            </tr>
+            <tr>
+              <td><code>Error 1027</code></td>
+              <td>免费计划 10 万请求/天用尽</td>
+              <td>次日 UTC 零点恢复；或升级 Paid 计划</td>
+            </tr>
+            <tr>
+              <td><code>Worker exceeded CPU time limit</code></td>
+              <td>免费计划单次 10ms CPU 用尽（通常是死循环或超大 JSON 处理）</td>
+              <td>优化逻辑；或升级 Paid 计划默认 30 秒</td>
+            </tr>
+            <tr>
+              <td>写入被拒，返回 403</td>
+              <td>同源校验触发：请求来自别的站点或 iframe</td>
+              <td>从部署后的域名页面操作；如需嵌入，改 <code>worker.js</code> 的校验白名单</td>
+            </tr>
+            <tr>
+              <td>刷新后要求重新登录</td>
+              <td><code>SESSION_SECRET</code> 被换过，旧 Cookie 全部失效</td>
+              <td>正常现象，重新登录即可</td>
+            </tr>
+            <tr>
+              <td>自动导入提示 RDAP 失败</td>
+              <td>该 TLD 未提供公开 RDAP，或网络临时故障</td>
+              <td>稍后重试；仍失败则手动录入注册信息</td>
+            </tr>
+            <tr>
+              <td>解析记录为空</td>
+              <td>未配对应平台密钥，且公共 DoH 也没查到公开记录</td>
+              <td>配 <code>CF_API_TOKEN</code> / DNSPod / 阿里云其中一组；或在导入弹窗强制选数据源</td>
+            </tr>
+            <tr>
+              <td>自定义域名返回 522 / 523</td>
+              <td>域名未指向该 Worker，或证书未激活</td>
+              <td>检查 Domains &amp; Routes 状态，等证书 Active</td>
+            </tr>
+            <tr>
+              <td>本地 <code>npm run dev</code> 报端口占用</td>
+              <td>8787 被别的进程占着</td>
+              <td><code>netstat -ano | grep 8787</code> 找到 PID 后结束，或改 <code>dev-server.mjs</code> 端口</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 11 -->
+    <section id="s11">
+      <div class="sec-head"><span class="num">11 / LIMITS</span><h2>配额与费用</h2></div>
+      <p class="lead">一个人管理几十上百个域名，免费额度绰绰有余。下面是官方文档里的关键数字（截至 2026 年 12 月），拿不准时以官网为准。</p>
+
+      <div class="card">
+        <table>
+          <thead><tr><th style="width:32%">项目</th><th style="width:30%">免费计划</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>Worker 请求数</td><td>100,000 次 / 天</td><td>UTC 零点重置，超限返回 Error 1027</td></tr>
+            <tr><td>单次 CPU 时间</td><td>10 ms</td><td>网络等待不计入；本项目单请求约 2–5 ms</td></tr>
+            <tr><td>脚本大小</td><td>64 MiB</td><td>本项目打包后约 43 KiB</td></tr>
+            <tr><td>Worker 数量</td><td>100 个</td><td>每个账号</td></tr>
+            <tr><td>D1 数据库数量</td><td>10 个</td><td>本平台只需 1 个</td></tr>
+            <tr><td>单个 D1 大小</td><td>500 MB</td><td>一万条域名记录约几 MB</td></tr>
+            <tr><td>D1 账户总存储</td><td>5 GB</td><td>含 Time Travel 快照</td></tr>
+            <tr><td>静态资源请求</td><td>不计费</td><td>Assets 命中不计入 Worker 请求</td></tr>
+          </tbody>
+        </table>
+        <div class="note info"><b>想更省请求</b><span>页面静态资源由 Assets 直接返回，不走 Worker；只有 <code>/api/*</code> 和首次 HTML 请求消耗额度。日常自用基本用不到 1%。</span></div>
+        <div class="note tip"><b>官方价格与上限</b><span>Workers 限额：<a href="https://developers.cloudflare.com/workers/platform/limits/" target="_blank" rel="noopener">developers.cloudflare.com/workers/platform/limits</a>；D1 限额：<a href="https://developers.cloudflare.com/d1/platform/limits/" target="_blank" rel="noopener">developers.cloudflare.com/d1/platform/limits</a>。</span></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>什么情况下需要升级到 Paid</h3>
+        <ul class="plain">
+          <li>日均请求超过 10 万（约等于每天被访问上万次）</li>
+          <li>单个请求 CPU 超过 10 ms，例如批量导入上千条域名</li>
+          <li>需要 D1 单库超过 500 MB，或想用更长的时间点恢复窗口</li>
+          <li>需要定时任务（Cron Trigger）自动检查证书到期</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section id="s12">
+      <div class="sec-head"><span class="num">12 / CHEAT SHEET</span><h2>一页速查</h2></div>
+      <p class="lead">把这一页存下来，下次部署照着贴就行。</p>
+
+      <div class="card">
+        <h3>首次部署：完整命令流</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 1. 登录
+wrangler login
+
+# 2. 建库，复制返回的 database_id 填进 wrangler.toml
+wrangler d1 create domain-pilot-db
+
+# 3. 建表（注意 --remote）
+wrangler d1 execute domain-pilot-db --remote --file=./schema.sql
+
+# 4. 密钥
+wrangler secret put ADMIN_PASSWORD
+wrangler secret put SESSION_SECRET
+wrangler secret put CF_API_TOKEN          # 可选
+
+# 5. 打包自检
+wrangler deploy --dry-run --outdir=dist
+
+# 6. 发布
+wrangler deploy
+
+# 7. 看日志
+wrangler tail</code></pre>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>npm 脚本别名（更短）</h3>
+        <table>
+          <thead><tr><th style="width:30%">命令</th><th>等价于</th></tr></thead>
+          <tbody>
+            <tr><td><code>npm run dev</code></td><td>本地起服务，<code>localhost:8787</code></td></tr>
+            <tr><td><code>npm run test</code></td><td>38 项 API 冒烟测试</td></tr>
+            <tr><td><code>npm run db:init</code></td><td><code>wrangler d1 execute ... --remote --file=./schema.sql</code></td></tr>
+            <tr><td><code>npm run db:local</code></td><td>同上，但作用于本地模拟库</td></tr>
+            <tr><td><code>npm run deploy</code></td><td><code>wrangler deploy</code></td></tr>
+            <tr><td><code>npm run tail</code></td><td><code>wrangler tail</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>部署完成检查单</h3>
+        <div class="checklist">
+          <label><input type="checkbox"><span><code>wrangler.toml</code> 里 <code>database_id</code> 已替换为真实 UUID</span></label>
+          <label><input type="checkbox"><span><code>schema.sql</code> 是用 <code>--remote</code> 执行的</span></label>
+          <label><input type="checkbox"><span><code>ADMIN_PASSWORD</code> 与 <code>SESSION_SECRET</code> 都已上传</span></label>
+          <label><input type="checkbox"><span>线上地址能登录，刷新不掉线</span></label>
+          <label><input type="checkbox"><span>自动导入能拉到注册信息，解析记录有来源标签</span></label>
+          <label><input type="checkbox"><span>新增 / 续期 / 删除 / 导出 都点过一遍</span></label>
+          <label><input type="checkbox"><span>已删除示例数据（或确认要保留）</span></label>
+          <label><input type="checkbox"><span>已绑定自定义域名，证书状态 Active</span></label>
+          <label><input type="checkbox"><span>已导出一次 <code>backup.sql</code> 存本地</span></label>
+        </div>
+      </div>
+
+      <div class="outro">
+        <h2>到这里，它已经在 Cloudflare 上跑起来了</h2>
+        <p>没有服务器要维护，没有数据库要打补丁，没有证书要续期。你只需要在需要改的时候敲一条 <code>wrangler deploy</code>。</p>
+        <div class="grid-mini">
+          <div><b>想改界面</b><span>改 <code>public/</code> 里的文件，重新 deploy</span></div>
+          <div><b>想加字段</b><span>写一个 <code>migration-00X.sql</code>，先迁移再部署</span></div>
+          <div><b>出问题了</b><span><code>wrangler tail</code> 看日志，<code>wrangler rollback</code> 兜底</span></div>
+          <div><b>出大事了</b><span><code>wrangler d1 time-travel restore</code> 回到 7 天内任意点</span></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  Cloudflare Workers 图文部署教程 · 配套项目 Domain Pilot · 2026-12-12
+</footer>
+
+<script>
+  // 复制按钮
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var code = button.parentElement.querySelector('code');
+      if (!code) return;
+      navigator.clipboard.writeText(code.innerText).then(function () {
+        var old = button.textContent;
+        button.textContent = '已复制';
+        setTimeout(function () { button.textContent = old; }, 1400);
+      });
+    });
+  });
+
+  // 顶部进度条
+  var bar = document.getElementById('bar');
+  function onScroll() {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = max > 0 ? (h.scrollTop / max * 100) + '%' : '0%';
+  }
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 侧边目录高亮
+  var links = Array.prototype.slice.call(document.querySelectorAll('#side a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var idx = sections.indexOf(entry.target);
+      if (idx < 0) return;
+      links.forEach(function (a) { a.classList.remove('on'); });
+      links[idx].classList.add('on');
+    });
+  }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+
+  sections.forEach(function (s) { if (s) spy.observe(s); });
+</script>
+</body>
+</html>

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e14">
+  <title>Domain Pilot · 域名管理平台</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234ade80'/%3E%3Cpath d='M9 23V9h7a4 4 0 0 1 0 8H9m6 0 7 6' fill='none' stroke='%230b0e14' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div id="user-backdrop" class="user-backdrop"></div>
+
+  <!-- 登录 -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo">DP</div>
+      <h1>Domain Pilot</h1>
+      <p class="muted">域名管理平台 · 请输入管理员密码</p>
+      <form id="login-form">
+        <label class="field-label" for="login-password">管理员密码</label>
+        <input id="login-password" class="input" type="password" autocomplete="current-password" placeholder="输入访问密码" required autofocus>
+        <p id="login-error" class="form-error"></p>
+        <button class="btn btn-primary btn-block" type="submit">进入控制台</button>
+      </form>
+      <p class="login-foot">数据保存在 Cloudflare D1 · 会话有效期 7 天</p>
+    </div>
+  </div>
+
+  <!-- 主应用 -->
+  <div id="app" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">DP</div>
+        <div>
+          <div class="brand-name">Domain Pilot</div>
+          <div class="brand-sub">域名管理平台</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-label">工作台</div>
+        <button class="nav-item active" data-view="overview">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>概览</span>
+        </button>
+        <button class="nav-item" data-view="domains">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+          <span>域名管理</span>
+        </button>
+        <button class="nav-item" data-view="certs">
+          <svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>证书监控</span>
+        </button>
+        <div class="nav-label">系统</div>
+        <button class="nav-item" data-view="export">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span>数据导出</span>
+        </button>
+        <div class="nav-label">开发者</div>
+        <button class="nav-item" data-view="devapi">
+          <svg viewBox="0 0 24 24"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/></svg>
+          <span>开发者 API</span>
+        </button>
+        <button class="nav-item" data-view="apitest">
+          <svg viewBox="0 0 24 24"><path d="M4 12h4l2-6 3 12 2-6h5"/></svg>
+          <span>接口调试</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button id="profile-btn" class="profile-chip" title="更换头像与背景">
+          <span id="avatar-preview" class="avatar">管</span>
+          <span class="profile-meta"><strong>管理员</strong><small>头像 / 背景 / 主题色</small></span>
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3.1V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1H21v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        </button>
+        <div class="status-line"><span class="pulse-dot"></span> Cloudflare D1 已连接</div>
+        <button id="logout-btn" class="nav-item subtle">
+          <svg viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 16l4-4-4-4m4 4H9"/></svg>
+          <span>退出登录</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menu-btn" class="icon-btn menu-btn" aria-label="切换菜单">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="breadcrumb">控制台 <span>/</span> <strong id="crumb">概览</strong></div>
+        </div>
+        <div class="topbar-right">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>
+            <input id="search-input" type="search" placeholder="搜索域名、IP、注册商…" autocomplete="off">
+            <kbd>/</kbd>
+          </div>
+          <button id="refresh-btn" class="icon-btn" title="刷新数据">
+            <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.1M20 5v6h-6"/></svg>
+          </button>
+          <button id="sync-btn" class="btn btn-ghost" title="为缺少解析记录的域名拉取 DNS（按住 Alt 点击 = 全部重拉）">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/><path d="m21 19 2 2"/></svg>
+            同步解析
+          </button>
+          <button id="import-btn" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            自动导入
+          </button>
+          <button id="add-btn" class="btn btn-primary">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            新增域名
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- 概览 -->
+        <section id="view-overview" class="view active">
+          <div class="page-head">
+            <div>
+              <h2>资产概览</h2>
+              <p class="muted">一眼掌握域名到期与证书健康状况</p>
+            </div>
+            <div id="today-label" class="today-label"></div>
+          </div>
+          <div id="stats-grid" class="stats-grid"></div>
+          <div class="panel-grid">
+            <div class="panel">
+              <div class="panel-head"><h3>即将到期 <span id="upcoming-count" class="muted"></span></h3><button class="link-btn" data-view="domains">查看全部 →</button></div>
+              <div id="upcoming-list" class="compact-list"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3>DNS 服务商分布</h3></div>
+              <div id="dns-chart" class="dns-chart"></div>
+            </div>
+          </div>
+          <div class="panel tip-panel">
+            <div class="tip-icon">⌘</div>
+            <div>
+              <h3>快捷操作</h3>
+              <p class="muted">按 <kbd>/</kbd> 快速搜索域名；点击「已续期」可按期限自动顺延到期日；支持 CSV 一键备份。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 域名管理 -->
+        <section id="view-domains" class="view">
+          <div class="page-head">
+            <div>
+              <h2>域名管理</h2>
+              <p class="muted">集中管理域名期限、解析、注册商与证书信息</p>
+            </div>
+            <div id="list-count" class="count-badge">0 个域名</div>
+          </div>
+          <div class="toolbar">
+            <div id="status-tabs" class="tabs">
+              <button class="tab active" data-status="">全部</button>
+              <button class="tab" data-status="使用中">使用中</button>
+              <button class="tab" data-status="待续期">待续期</button>
+              <button class="tab" data-status="已停用">已停用</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="expiry-filter" class="select" aria-label="到期状态筛选">
+                <option value="all">全部到期状态</option>
+                <option value="normal">正常</option>
+                <option value="soon">临到期</option>
+                <option value="expired">已到期</option>
+              </select>
+              <select id="dns-filter" class="select" aria-label="DNS 服务商筛选"><option value="">全部 DNS</option></select>
+              <select id="sort-select" class="select" aria-label="排序方式">
+                <option value="expires_asc">到期时间 ↑</option>
+                <option value="expires_desc">到期时间 ↓</option>
+                <option value="cert_asc">证书到期 ↑</option>
+                <option value="name">域名 A-Z</option>
+              </select>
+            </div>
+          </div>
+          <div class="list-shell">
+            <div class="list-header">
+              <span>域名</span><span>服务商</span><span>域名到期</span><span class="cert-col">证书有效期</span><span>操作</span>
+            </div>
+            <div id="domain-list"></div>
+          </div>
+        </section>
+
+        <!-- 证书监控 -->
+        <section id="view-certs" class="view">
+          <div class="page-head">
+            <div>
+              <h2>证书监控</h2>
+              <p class="muted">按到期时间排序，优先处理高风险证书 · 检测会自动回填证书到期日</p>
+            </div>
+            <button class="btn btn-ghost" id="health-all-btn">全部检测</button>
+          </div>
+          <div id="cert-list" class="cert-list"></div>
+        </section>
+
+        <!-- 数据导出 -->
+        <section id="view-export" class="view">
+          <div class="page-head">
+            <div>
+              <h2>数据导出</h2>
+              <p class="muted">把域名资产备份到本地或在其他系统继续使用</p>
+            </div>
+          </div>
+          <div class="panel export-panel">
+            <div class="export-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </div>
+            <h3>导出全部域名</h3>
+            <p class="muted">包含域名、期限、状态、DNS、解析 IP、到期日和证书信息。</p>
+            <div class="export-actions">
+              <a class="btn btn-primary" href="/api/export" download>下载 CSV</a>
+              <button id="export-json-btn" class="btn btn-ghost">复制 JSON</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 开发者 API -->
+        <section id="view-devapi" class="view">
+          <div class="page-head">
+            <div>
+              <h2>开发者 API</h2>
+              <p class="muted">用令牌调用域名与解析数据，可接入脚本、监控面板或第三方系统</p>
+            </div>
+            <div id="token-count" class="count-badge">0 个令牌</div>
+          </div>
+
+          <div class="panel token-panel">
+            <div class="panel-head">
+              <div>
+                <h3>API 令牌</h3>
+                <p id="token-status" class="panel-sub">当前未创建 API 令牌</p>
+              </div>
+              <button id="token-create" class="btn btn-primary">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                生成 API 令牌
+              </button>
+            </div>
+            <div id="token-list" class="token-list"></div>
+            <div class="warn-strip">
+              <svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg>
+              <span>令牌只显示一次，请立即保存好。服务端仅保留 SHA-256 摘要，无法还原明文；一旦泄漏请马上撤销并重新生成。</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>可用端点</h3>
+                <p class="panel-sub">所有请求都需要 <code>Authorization: Bearer &lt;令牌&gt;</code></p>
+              </div>
+              <span class="pill pill-amber">每令牌 60 次 / 分钟</span>
+            </div>
+            <div class="endpoint-wrap">
+              <table class="endpoint-table">
+                <thead>
+                  <tr><th>权限</th><th>端点</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="pill pill-green">读取</span></td>
+                    <td><span class="method get">GET</span><code>/api/v1/domains</code></td>
+                    <td>域名清单，支持 <code>q</code> <code>status</code> <code>expiry</code> <code>limit</code> <code>format=csv</code></td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-green">读取</span></td>
+                    <td><span class="method get">GET</span><code>/api/v1/domains/{host}</code></td>
+                    <td>单个域名的期限、注册商、证书与解析数量</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-green">读取</span></td>
+                    <td><span class="method get">GET</span><code>/api/v1/domains/{host}/dns</code></td>
+                    <td>解析记录；加 <code>?live=1</code> 实时回源服务商并刷新缓存</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-green">读取</span></td>
+                    <td><span class="method get">GET</span><code>/api/v1/records</code></td>
+                    <td>导出全部解析记录，可按 <code>domain</code> / <code>type</code> 过滤</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-purple">写入</span></td>
+                    <td><span class="method post">POST</span><code>/api/v1/records</code></td>
+                    <td>新建解析记录，需写入权限 + Cloudflare 托管域名</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-purple">写入</span></td>
+                    <td><span class="method del">DELETE</span><code>/api/v1/records</code></td>
+                    <td>删除解析记录，需写入权限 + Cloudflare 托管域名</td>
+                  </tr>
+                  <tr>
+                    <td><span class="pill pill-green">读取</span></td>
+                    <td><span class="method get">GET</span><code>/api/v1/usage</code></td>
+                    <td>查看当前令牌的配额与最近使用时间</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>调用示例</h3>
+              <button id="curl-copy" class="link-btn">复制全部</button>
+            </div>
+            <pre class="code-block"><code id="curl-sample"></code></pre>
+          </div>
+        </section>
+
+        <!-- 接口调试 -->
+        <section id="view-apitest" class="view">
+          <div class="page-head">
+            <div>
+              <h2>接口调试</h2>
+              <p class="muted">向任意网站 API 发请求，查看状态码、耗时、响应头与原始返回</p>
+            </div>
+            <span class="count-badge">服务端代理 · 15s 超时</span>
+          </div>
+
+          <div class="panel tester-panel">
+            <div class="tester-bar">
+              <select id="proxy-method" class="select tester-method">
+                <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option>
+                <option>DELETE</option><option>HEAD</option>
+              </select>
+              <input id="proxy-url" class="input" placeholder="https://api.example.com/v1/status" autocomplete="off">
+              <button id="proxy-send" class="btn btn-primary">发送</button>
+            </div>
+            <div class="tester-row">
+              <select id="proxy-preset" class="select">
+                <option value="">选择预设请求…</option>
+                <option value="doh">公共 DNS（DoH）· A 记录</option>
+                <option value="rdap">RDAP · 域名注册信息</option>
+                <option value="ipinfo">IP 归属地 · ipinfo.io</option>
+                <option value="cf-verify">Cloudflare · 令牌校验</option>
+                <option value="self">本平台开发者 API</option>
+              </select>
+              <span class="form-hint">预设只填入地址与请求头，令牌等敏感值仍需自行补全</span>
+            </div>
+            <div class="tester-block">
+              <div class="tester-block-head">
+                <span>请求头</span>
+                <button id="proxy-add-header" class="mini-btn" type="button">+ 添加</button>
+              </div>
+              <div id="proxy-headers" class="header-rows"></div>
+            </div>
+            <div class="tester-block">
+              <div class="tester-block-head"><span>请求体</span><span class="form-hint">GET / HEAD 时会忽略</span></div>
+              <textarea id="proxy-body" class="textarea code-input" spellcheck="false" placeholder='{"key": "value"}'></textarea>
+            </div>
+          </div>
+
+          <div id="proxy-result" class="panel result-panel hidden"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

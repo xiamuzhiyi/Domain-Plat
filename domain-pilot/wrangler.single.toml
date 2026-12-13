@@ -1,0 +1,19 @@
+# 单文件版 Worker 的配置：用于「纯 Cloudflare 面板部署」路线的本地验证
+# 本地跑：wrangler dev -c wrangler.single.toml
+# 注意：面板部署时不需要这个文件，D1 与变量都在面板里配。
+name = "domain-pilot-single"
+main = "./single-file-worker.js"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "domain-pilot-single"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+ADMIN_PASSWORD = "admin"
+SESSION_SECRET = "local-dev-only-secret"
+
+[observability]
+enabled = true

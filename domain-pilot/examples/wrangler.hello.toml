@@ -1,0 +1,14 @@
+# Hello World 冒烟测试用的独立配置，不影响主项目 wrangler.toml
+# 部署：wrangler deploy -c examples/wrangler.hello.toml
+# 删除：wrangler delete -c examples/wrangler.hello.toml
+name = "domain-pilot-hello"
+main = "./hello-worker.js"
+compatibility_date = "2026-12-12"
+workers_dev = true
+
+# 普通变量（非敏感，会出现在 dashboard 明文里）
+[vars]
+SITE_NAME = "Domain Pilot 冒烟测试"
+
+# 敏感信息不要写在这里，用命令写入：
+#   wrangler secret put DEMO_SECRET -c examples/wrangler.hello.toml

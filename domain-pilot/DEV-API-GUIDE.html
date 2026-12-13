@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Pilot · 开发者 API 接入指南</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --sub: #475569;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --paper: #ffffff;
+    --bg: #f6f8fb;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --blue: #2563eb;
+    --blue-soft: #dbeafe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --purple: #7c3aed;
+    --purple-soft: #ede9fe;
+    --code: #0b1220;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.75;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  h1, h2, h3, h4 { line-height: 1.3; margin: 0; }
+  code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+
+  .hero {
+    position: relative; overflow: hidden; padding: 70px 24px 64px;
+    background: radial-gradient(800px 380px at 82% -10%, rgba(167,139,250,.26), transparent 65%),
+                radial-gradient(620px 380px at 6% 20%, rgba(37,99,235,.18), transparent 65%),
+                linear-gradient(135deg, #0b1220, #131a2b);
+    color: #f8fafc;
+  }
+  .hero::after {
+    content: ''; position: absolute; inset: auto -10% -120px auto; width: 420px; height: 420px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.08);
+  }
+  .hero-inner { max-width: 1000px; margin: 0 auto; position: relative; z-index: 1; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    border: 1px solid rgba(167,139,250,.45); border-radius: 999px;
+    background: rgba(167,139,250,.12); color: #d8ccff; font-size: 12px; font-weight: 700;
+    letter-spacing: .6px;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #a78bfa; }
+  .hero h1 { margin: 20px 0 12px; font-size: clamp(32px, 5vw, 50px); letter-spacing: -1.4px; }
+  .hero h1 span { color: #a78bfa; }
+  .hero p { margin: 0; max-width: 680px; color: #a9b7cb; font-size: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .meta span {
+    padding: 7px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px;
+    background: rgba(255,255,255,.05); color: #cbd5e1; font-size: 12px;
+  }
+
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px 80px; }
+  .toc {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+    margin: -26px 0 44px; position: relative; z-index: 2;
+  }
+  .toc a {
+    display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(15,23,42,.05);
+  }
+  .toc a:hover { border-color: #c4b5fd; transform: translateY(-2px); }
+  .toc b {
+    display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+    border-radius: 7px; background: var(--purple-soft); color: var(--purple); font-size: 11px;
+  }
+
+  section { margin: 0 0 48px; scroll-margin-top: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .sec-head .num { font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: var(--purple); }
+  .sec-head h2 { font-size: 26px; letter-spacing: -.6px; }
+  .lead { margin: 0 0 22px; color: var(--sub); }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,.045);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid-2 > *, .grid-3 > *, .shot-row > * { min-width: 0; }
+
+  .arch { padding: 16px; overflow-x: auto; }
+  .arch svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  .steps { position: relative; padding-left: 40px; }
+  .steps::before {
+    content: ''; position: absolute; left: 15px; top: 12px; bottom: 12px;
+    width: 2px; background: linear-gradient(var(--purple), var(--blue));
+  }
+  .step { position: relative; margin-bottom: 30px; }
+  .step::before {
+    content: attr(data-step); position: absolute; left: -40px; top: 2px;
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 12px; font-weight: 800;
+    box-shadow: 0 0 0 5px var(--bg);
+  }
+  .step h3 { font-size: 18px; margin-bottom: 8px; }
+  .step p { margin: 0 0 12px; color: var(--sub); }
+  .step .card { padding: 18px 20px; }
+
+  .code-wrap { position: relative; margin: 12px 0; }
+  pre {
+    margin: 0; padding: 18px 18px 18px 20px; border-radius: 12px;
+    background: var(--code); color: #e2e8f0; font-size: 12.5px; line-height: 1.8;
+    overflow-x: auto; border: 1px solid #1e293b;
+  }
+  pre .c { color: #64748b; }
+  pre .g { color: #86efac; }
+  pre .y { color: #fde68a; }
+  pre .p { color: #c4b5fd; }
+  .copy {
+    position: absolute; right: 10px; top: 10px; padding: 5px 10px;
+    border: 1px solid #334155; border-radius: 7px; background: #1e293b; color: #cbd5e1;
+    font-size: 11px; cursor: pointer;
+  }
+  .copy:hover { background: #334155; color: #fff; }
+
+  .note {
+    display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px;
+    border-radius: 10px; font-size: 13px; line-height: 1.65;
+  }
+  .note b { flex: none; }
+  .note.tip { background: var(--green-soft); color: #14532d; }
+  .note.warn { background: var(--amber-soft); color: #78350f; }
+  .note.info { background: var(--blue-soft); color: #1e3a8a; }
+  .note.danger { background: var(--red-soft); color: #7f1d1d; }
+
+  figure { margin: 18px 0 0; }
+  .shot {
+    display: block; width: 100%; border: 1px solid #cbd5e1; border-radius: 12px;
+    background: #0b0e14; box-shadow: 0 14px 36px rgba(15,23,42,.12);
+  }
+  figcaption { margin-top: 9px; color: var(--muted); font-size: 12px; text-align: center; }
+  .shot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .check { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .check li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .check .mark {
+    display: grid; place-items: center; width: 20px; height: 20px; flex: none;
+    border-radius: 6px; background: var(--purple-soft); color: var(--purple); font-size: 12px; font-weight: 800;
+  }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .pill.g { background: var(--green-soft); color: var(--green); }
+  .pill.b { background: var(--blue-soft); color: var(--blue); }
+  .pill.a { background: var(--amber-soft); color: var(--amber); }
+  .pill.p { background: var(--purple-soft); color: var(--purple); }
+  .pill.r { background: var(--red-soft); color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; color: var(--sub); font-weight: 700; }
+  tr:last-child td { border-bottom: 0; }
+  td code { padding: 2px 6px; border-radius: 5px; background: #f1f5f9; color: #0f172a; font-size: 11.5px; }
+  .mono { font-family: "SFMono-Regular", Consolas, monospace; font-size: 11.5px; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .flow-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .flow-item .idx { color: var(--purple); font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .flow-item h4 { margin: 6px 0 6px; font-size: 14px; }
+  .flow-item p { margin: 0; color: var(--sub); font-size: 12.5px; }
+
+  footer {
+    padding: 30px 24px 40px; text-align: center; color: var(--muted); font-size: 12px;
+    border-top: 1px solid var(--line); background: #fff;
+  }
+  @media (max-width: 760px) {
+    .grid-2, .grid-3, .flow, .shot-row { grid-template-columns: 1fr; }
+    .steps { padding-left: 32px; }
+    .steps::before { left: 11px; }
+    .step::before { left: -32px; width: 26px; height: 26px; }
+    .hero { padding-top: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="badge"><span class="dot"></span> DOMAIN PILOT · DEVELOPER API</span>
+    <h1>开发者 API<br><span>令牌、端点与接口调试器</span></h1>
+    <p>管理台是给人看的，开发者 API 是给脚本看的。同一个 Worker 上再开一层 Bearer 令牌鉴权的 <code>/api/v1/*</code>，就能把域名、到期日、解析记录接进监控、CI 或任意第三方系统；配套的「接口调试」页还能直接向别人的 API 发请求，边调边看返回。</p>
+    <div class="meta">
+      <span>版本 v1.0 · 2026-12-12</span>
+      <span>Bearer 令牌鉴权</span>
+      <span>每令牌 60 次 / 分钟</span>
+      <span>只读 / 读写两种权限</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc">
+    <a href="#how"><b>01</b> 它怎么工作</a>
+    <a href="#token"><b>02</b> 生成令牌</a>
+    <a href="#endpoints"><b>03</b> 端点参考</a>
+    <a href="#examples"><b>04</b> 调用示例</a>
+    <a href="#tester"><b>05</b> 接口调试器</a>
+    <a href="#errors"><b>06</b> 错误码</a>
+    <a href="#checklist"><b>07</b> 排错清单</a>
+  </nav>
+
+  <!-- 01 -->
+  <section id="how">
+    <div class="sec-head"><span class="num">01 / HOW IT WORKS</span><h2>两条入口，一套数据</h2></div>
+    <p class="lead">浏览器用登录会话（<code>dp_session</code> Cookie）访问管理台；脚本用 <code>Authorization: Bearer &lt;令牌&gt;</code> 访问 <code>/api/v1/*</code>。两条入口读写的是同一份 D1 数据，令牌不会拿到管理台的全部能力——它只能看域名、看记录，读写令牌才能改 Cloudflare 解析。</p>
+    <div class="card arch">
+      <svg viewBox="0 0 1000 350" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ede9fe"/><stop offset="1" stop-color="#dbeafe"/>
+          </linearGradient>
+        </defs>
+        <!-- 管理台 -->
+        <rect x="24" y="26" width="180" height="74" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="114" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">管理员浏览器</text>
+        <text x="114" y="74" text-anchor="middle" font-size="10.5" fill="#64748b">Cookie 会话 · 7 天</text>
+        <text x="114" y="90" text-anchor="middle" font-size="10.5" fill="#64748b">「开发者 API」页</text>
+        <!-- 脚本 -->
+        <rect x="24" y="196" width="180" height="88" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="114" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">你的脚本 / 第三方</text>
+        <text x="114" y="244" text-anchor="middle" font-size="10.5" fill="#64748b">curl · Node · Python</text>
+        <text x="114" y="260" text-anchor="middle" font-size="10.5" fill="#64748b">监控 · CI · 报表</text>
+        <text x="114" y="276" text-anchor="middle" font-size="10.5" fill="#64748b">Bearer 令牌</text>
+        <!-- worker -->
+        <rect x="300" y="86" width="290" height="188" rx="18" fill="url(#pg)" stroke="#c4b5fd" stroke-width="2"/>
+        <text x="445" y="118" text-anchor="middle" font-size="16" font-weight="800" fill="#4c1d95">Cloudflare Worker</text>
+        <rect x="322" y="132" width="246" height="28" rx="8" fill="#fff" stroke="#ddd6fe"/>
+        <text x="445" y="151" text-anchor="middle" font-size="11" fill="#334155">/api/tokens　会话鉴权 · 生成 / 撤销</text>
+        <rect x="322" y="166" width="246" height="28" rx="8" fill="#fff" stroke="#ddd6fe"/>
+        <text x="445" y="185" text-anchor="middle" font-size="11" fill="#334155">/api/v1/*　Bearer 校验 → 限流 60/min</text>
+        <rect x="322" y="200" width="246" height="28" rx="8" fill="#fff" stroke="#ddd6fe"/>
+        <text x="445" y="219" text-anchor="middle" font-size="11" fill="#334155">/api/proxy　接口调试代理</text>
+        <text x="445" y="252" text-anchor="middle" font-size="10.5" fill="#475569">令牌只存 SHA-256 摘要</text>
+        <!-- d1 -->
+        <rect x="680" y="86" width="170" height="188" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="765" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">D1</text>
+        <rect x="698" y="134" width="134" height="26" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="765" y="152" text-anchor="middle" font-size="10.5" fill="#334155">domains</text>
+        <rect x="698" y="166" width="134" height="26" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="765" y="184" text-anchor="middle" font-size="10.5" fill="#334155">api_tokens</text>
+        <rect x="698" y="198" width="134" height="26" rx="7" fill="#f8fafc" stroke="#e2e8f0"/>
+        <text x="765" y="216" text-anchor="middle" font-size="10.5" fill="#334155">api_usage</text>
+        <text x="765" y="246" text-anchor="middle" font-size="10.5" fill="#64748b">每分钟计数</text>
+        <!-- arrows -->
+        <path d="M204 63 H290" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="288,58 288,68 298,63" fill="#94a3b8"/>
+        <text x="222" y="54" font-size="9.5" fill="#64748b">生成 / 撤销</text>
+        <path d="M204 240 H290" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="288,235 288,245 298,240" fill="#94a3b8"/>
+        <text x="222" y="231" font-size="9.5" fill="#64748b">Bearer</text>
+        <path d="M590 180 H670" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="668,175 668,185 678,180" fill="#94a3b8"/>
+        <text x="606" y="171" font-size="9.5" fill="#64748b">读写</text>
+        <rect x="330" y="300" width="240" height="34" rx="10" fill="#fff" stroke="#cbd5e1"/>
+        <text x="450" y="322" text-anchor="middle" font-size="10.5" fill="#334155">写接口仅对 Cloudflare 域名生效</text>
+        <path d="M445 274 V300" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+      </svg>
+    </div>
+    <div class="note info"><b>为什么单独设计一层</b><span>管理台的 Cookie 会话不适合交给脚本：它会被 CSRF 同源校验挡住、7 天就过期、也无法限制调用频率。令牌可以按用途命名、单独撤销、单独限速，泄漏一个不影响其他脚本。</span></div>
+  </section>
+
+  <!-- 02 -->
+  <section id="token">
+    <div class="sec-head"><span class="num">02 / ISSUE A TOKEN</span><h2>生成令牌：只显示一次</h2></div>
+    <p class="lead">令牌由服务端用 <code>crypto.getRandomValues</code> 生成 24 字节随机数，Base64URL 后加 <code>dp_live_</code> 前缀。数据库里只存 <code>SHA-256(令牌)</code> 和用于识别的前 14 位前缀，所以关掉弹窗后就真的看不到了。</p>
+
+    <div class="steps">
+      <div class="step" data-step="1">
+        <h3>打开「开发者 API」页</h3>
+        <p>左侧导航「开发者」分组下的第一项。还没建过令牌时，状态行显示「当前未创建 API 令牌」。</p>
+        <div class="card">
+          <figure>
+            <img class="shot" src="guide-images/dev-api-tokens.png" alt="开发者 API 页面：令牌、端点表与调用示例">
+            <figcaption>令牌区 → 端点表 → 调用示例，三块内容一屏之内看完。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="step" data-step="2">
+        <h3>点「生成 API 令牌」</h3>
+        <p>填一个能看懂用途的名字（例如「到期监控」「CI 报表」），选权限：<span class="pill g">只读</span> 只能查看域名与解析；<span class="pill p">读写</span> 额外允许写入 / 删除解析记录。</p>
+        <div class="note warn"><b>权限建议</b><span>先给只读。只有当脚本确实要改解析时才建读写令牌，并且给它单独命名，方便日后按用途撤销。</span></div>
+      </div>
+
+      <div class="step" data-step="3">
+        <h3>复制明文，妥善保存</h3>
+        <p>生成后立刻弹出一段 <code>dp_live_…</code> 明文和一个「复制」按钮。这是唯一一次显示机会，请直接存进密码管理器或 CI 的 Secret 里。</p>
+        <div class="card">
+          <figure>
+            <img class="shot" src="guide-images/dev-api-token-reveal.png" alt="令牌已生成弹窗，含明文令牌与复制按钮">
+            <figcaption>弹窗里的「令牌只显示一次，请立即保存好」不是套话——关掉之后服务端也无法还原。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="step" data-step="4">
+        <h3>需要停用时点「撤销」</h3>
+        <p>列表里每个生效中的令牌右侧都有「撤销」。撤销写入 <code>revoked_at</code>，脚本下一次请求立刻收到 <code>401 TOKEN_REVOKED</code>，不需要重启 Worker，也不影响其他令牌。</p>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">只存摘要</h4><p class="lead" style="margin:0;font-size:12.5px">库里是 <code>sha256(token)</code>，拖库也拿不到可用令牌。</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">前缀可辨认</h4><p class="lead" style="margin:0;font-size:12.5px">列表显示 <code>dp_live_AbCdEf••••</code>，能对上号又不会泄漏。</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">独立撤销</h4><p class="lead" style="margin:0;font-size:12.5px">一个脚本换人、一台机器退役，只撤它自己的令牌。</p></div>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section id="endpoints">
+    <div class="sec-head"><span class="num">03 / ENDPOINTS</span><h2>端点参考</h2></div>
+    <p class="lead">所有端点都在 <code>/api/v1/</code> 下，统一要求 <code>Authorization: Bearer &lt;令牌&gt;</code>（也兼容 <code>X-API-Key</code>）。响应是 <code>{ ok, data, meta }</code> 结构，<code>format=csv</code> 时直接下载 CSV。</p>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <thead><tr><th>权限</th><th>端点</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill g">读取</span></td><td><span class="mono">GET /api/v1/domains</span></td><td>域名清单。查询参数：<code>q</code> 关键词、<code>status</code> 状态、<code>expiry</code>（<code>normal|soon|expired</code>）、<code>limit</code>（默认 50，上限 200）、<code>offset</code>、<code>format=csv</code></td></tr>
+          <tr><td><span class="pill g">读取</span></td><td><span class="mono">GET /api/v1/domains/{host}</span></td><td>单个域名：期限、注册商、注册与到期日、证书、解析 IP、标签、<code>record_count</code>、<code>expiry_state</code></td></tr>
+          <tr><td><span class="pill g">读取</span></td><td><span class="mono">GET /api/v1/domains/{host}/dns</span></td><td>解析记录。默认读 D1 缓存；加 <code>?live=1</code> 实时回源 Cloudflare / DNSPod / 阿里云 / DoH 并顺手刷新缓存</td></tr>
+          <tr><td><span class="pill g">读取</span></td><td><span class="mono">GET /api/v1/records</span></td><td>把所有域名下的解析记录展平成一张表，可按 <code>domain</code> / <code>type</code> 过滤，<code>format=csv</code> 导出</td></tr>
+          <tr><td><span class="pill p">写入</span></td><td><span class="mono">POST /api/v1/records</span></td><td>新建解析记录，需要读写令牌 + <code>CF_API_TOKEN</code>（DNS:Edit）+ 域名在 Cloudflare 账号下</td></tr>
+          <tr><td><span class="pill p">写入</span></td><td><span class="mono">DELETE /api/v1/records</span></td><td>删除解析记录。必须指定 <code>subdomain</code> / <code>type</code> / <code>target</code> 中至少一个，避免误删整域</td></tr>
+          <tr><td><span class="pill g">读取</span></td><td><span class="mono">GET /api/v1/usage</span></td><td>当前令牌的名称、权限、配额与剩余次数、最近使用时间</td></tr>
+          <tr><td><span class="pill b">公开</span></td><td><span class="mono">GET /api/v1/health</span></td><td>健康检查，不需要令牌，可直接给拨测用</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note warn"><b>写接口的范围</b><span>Cloudflare 的写入接口简单（<code>POST /zones/{zone}/dns_records</code>、<code>DELETE .../{id}</code>），DNSPod 与阿里云要另做 TC3 / RPC 签名且权限模型不同，因此当前<strong>读接口三方都支持、写接口只对 Cloudflare 生效</strong>。域名不在 CF 账号时返回 <code>409</code>，没配 <code>CF_API_TOKEN</code> 时返回 <code>501</code>，都会带上明确原因，不会静默失败。</span></div>
+    <div class="note info"><b>到期分档口径</b><span><code>normal</code> = 剩余 &gt; 30 天，<code>soon</code> = 剩余 0–30 天，<code>expired</code> = 已过期（剩余 &lt; 0）。和概览页那四张可点击卡片共用同一套判断，接口返回的数据和管理台看到的一致。</span></div>
+  </section>
+
+  <!-- 04 -->
+  <section id="examples">
+    <div class="sec-head"><span class="num">04 / EXAMPLES</span><h2>调用示例</h2></div>
+    <p class="lead">把 <code>BASE</code> 换成你的 Worker 域名，<code>TOKEN</code> 换成刚生成的令牌。管理台「调用示例」区块里有一份可直接复制、地址已填好的完整版。</p>
+
+    <div class="code-wrap">
+      <button class="copy">复制</button>
+      <pre><code><span class="c"># 1. 列出全部域名（按到期日升序）</span>
+curl -H <span class="g">"Authorization: Bearer $TOKEN"</span> $BASE/api/v1/domains
+
+<span class="c"># 2. 只看 30 天内到期、且只要 3 条</span>
+curl -H <span class="g">"Authorization: Bearer $TOKEN"</span> <span class="y">"$BASE/api/v1/domains?expiry=soon&amp;limit=3"</span>
+
+<span class="c"># 3. 某个域名的解析记录（live=1 实时回源并刷新缓存）</span>
+curl -H <span class="g">"Authorization: Bearer $TOKEN"</span> <span class="y">"$BASE/api/v1/domains/example.com/dns?live=1"</span>
+
+<span class="c"># 4. 导出全部解析记录为 CSV</span>
+curl -H <span class="g">"Authorization: Bearer $TOKEN"</span> <span class="y">"$BASE/api/v1/records?format=csv"</span> -o records.csv
+
+<span class="c"># 5. 写入一条 A 记录（需要读写令牌）</span>
+curl -X POST -H <span class="g">"Authorization: Bearer $TOKEN"</span> -H <span class="g">"Content-Type: application/json"</span> \
+     -d <span class="p">'{"domain":"example.com","subdomain":"abc","type":"A","target":"203.0.113.10"}'</span> \
+     $BASE/api/v1/records
+
+<span class="c"># 6. 剩余配额</span>
+curl -H <span class="g">"Authorization: Bearer $TOKEN"</span> $BASE/api/v1/usage</code></pre>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="code-wrap" style="margin:0">
+        <button class="copy">复制</button>
+        <pre><code><span class="c">// GET /api/v1/domains?limit=2 的真实返回（节选）</span>
+{
+  <span class="y">"ok"</span>: true,
+  <span class="y">"data"</span>: [
+    {
+      <span class="y">"name"</span>: <span class="g">"nvpusa.pua"</span>,
+      <span class="y">"status"</span>: <span class="g">"使用中"</span>,
+      <span class="y">"expires_at"</span>: <span class="g">"2027-11-15"</span>,
+      <span class="y">"days_left"</span>: 338,
+      <span class="y">"expiry_state"</span>: <span class="g">"normal"</span>,
+      <span class="y">"dns_provider"</span>: <span class="g">"Cloudflare"</span>,
+      <span class="y">"record_count"</span>: 4
+    }
+  ],
+  <span class="y">"meta"</span>: {
+    <span class="y">"total"</span>: 30, <span class="y">"returned"</span>: 2,
+    <span class="y">"limit"</span>: 2, <span class="y">"offset"</span>: 0
+  }
+}</code></pre>
+      </div>
+      <div class="code-wrap" style="margin:0">
+        <button class="copy">复制</button>
+        <pre><code><span class="c"># 每次响应都带配额头</span>
+&lt; HTTP/2 200
+&lt; x-ratelimit-limit: 60
+&lt; x-ratelimit-remaining: 59
+&lt; x-ratelimit-reset: 1797079140
+&lt; x-ratelimit-window: 60
+
+<span class="c"># 超额后</span>
+&lt; HTTP/2 429
+&lt; retry-after: 47
+
+{
+  <span class="y">"error"</span>: <span class="g">"请求过于频繁"</span>,
+  <span class="y">"detail"</span>: <span class="g">"每个令牌每分钟最多 60 次请求，请在 47 秒后重试"</span>,
+  <span class="y">"code"</span>: <span class="g">"RATE_LIMITED"</span>
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="note tip"><b>写接口返回什么</b><span>成功时 <code>201</code>，<code>data</code> 是 Cloudflare 返回的记录（含 <code>id</code>、<code>ttl</code>、<code>proxied</code>），同时后台会拉一次最新记录列表写回 D1，所以紧接着用 <code>GET /api/v1/domains/{host}/dns</code> 查就能看到刚写的这条。</span></div>
+  </section>
+
+  <!-- 05 -->
+  <section id="tester">
+    <div class="sec-head"><span class="num">05 / API TESTER</span><h2>接口调试器：跟别人的 API 打交道</h2></div>
+    <p class="lead">浏览器直接 fetch 第三方 API 十有八九会被 CORS 挡住，尤其是要带 <code>Authorization</code> 头的时候。所以这个页面走服务端代理：Worker 代你发请求，把状态码、耗时、响应头和原始返回原样带回来。</p>
+
+    <div class="card">
+      <figure>
+        <img class="shot" src="guide-images/api-tester.png" alt="接口调试页：预设请求、请求头编辑、响应面板">
+        <figcaption>上半部分是请求构造区，下半部分是响应：状态码 / 耗时 / 大小 / 内容类型，再往下是格式化后的 JSON。</figcaption>
+      </figure>
+    </div>
+
+    <div class="flow">
+      <div class="flow-item">
+        <div class="idx">STEP 01</div>
+        <h4>选方法、填地址</h4>
+        <p>支持 GET / POST / PUT / PATCH / DELETE / HEAD。地址留相对路径（如 <code>/api/v1/domains</code>）会自动补成当前站点。</p>
+      </div>
+      <div class="flow-item">
+        <div class="idx">STEP 02</div>
+        <h4>加请求头、写请求体</h4>
+        <p>请求头一行一个键值对，可增删；请求体是纯文本，JSON 直接粘。GET / HEAD 会忽略请求体。</p>
+      </div>
+      <div class="flow-item">
+        <div class="idx">STEP 03</div>
+        <h4>看状态与返回</h4>
+        <p>200 绿、4xx 黄、5xx 红。JSON 自动缩进，「响应头」页签能看到全部 header，方便查 <code>cf-ray</code>、<code>content-type</code>。</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:12px">内置预设</h3>
+      <table>
+        <thead><tr><th>预设</th><th>请求</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td>公共 DNS（DoH）</td><td class="mono">GET https://doh.pub/dns-query?name=example.com&amp;type=A</td><td>不依赖任何密钥，验证代理链路是否通</td></tr>
+          <tr><td>RDAP</td><td class="mono">GET https://rdap.org/domain/example.com</td><td>看注册商、注册 / 到期日；需要 <code>Accept: application/rdap+json</code></td></tr>
+          <tr><td>IP 归属地</td><td class="mono">GET https://ipinfo.io/8.8.8.8/json</td><td>验证出网 IP 与地理位置，排查线路问题</td></tr>
+          <tr><td>Cloudflare 令牌校验</td><td class="mono">GET .../client/v4/user/tokens/verify</td><td>确认 <code>CF_API_TOKEN</code> 是否有效、权限是否够</td></tr>
+          <tr><td>本平台开发者 API</td><td class="mono">GET /api/v1/domains</td><td>把刚生成的令牌填进 <code>Authorization</code> 头，当场验证令牌是否可用</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note danger"><b>安全边界</b><span>代理只允许 <code>http/https</code>，目标是 <code>localhost</code>、<code>127.0.0.0/8</code>、<code>10.x</code>、<code>172.16–31.x</code>、<code>192.168.x</code>、<code>169.254.x</code>（云元数据）或 <code>.internal / .local</code> 域名时直接拒绝，也不能把 <code>/api/proxy</code> 自己当目标（避免递归）。本站自身地址例外，方便调试自己的 <code>/api/v1/*</code>。另外：代理本身需要登录，未登录访问会 401。</span></div>
+    <div class="note warn"><b>两个硬限制</b><span>单次超时 15 秒，响应体最多保留 200 KB（超出部分截断并标记「已截断」）。要拉大文件请直接下载，不要走调试器。</span></div>
+  </section>
+
+  <!-- 06 -->
+  <section id="errors">
+    <div class="sec-head"><span class="num">06 / ERRORS</span><h2>错误码与处理</h2></div>
+    <p class="lead">错误响应统一是 <code>{ error, code, detail? }</code>，脚本里优先判断 <code>code</code> 而不是文案。</p>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <thead><tr><th>状态</th><th>code</th><th>含义与处理</th></tr></thead>
+        <tbody>
+          <tr><td>401</td><td><code>TOKEN_MISSING</code></td><td>没带 Authorization。检查是否写成 <code>Bearer &lt;令牌&gt;</code>，注意 Bearer 后面必须有一个空格。</td></tr>
+          <tr><td>401</td><td><code>TOKEN_INVALID</code></td><td>令牌不存在或格式不对。确认复制完整、没有被换行或空格截断。</td></tr>
+          <tr><td>401</td><td><code>TOKEN_REVOKED</code></td><td>令牌在管理台被撤销。生成新令牌并替换脚本里的旧值。</td></tr>
+          <tr><td>403</td><td><code>SCOPE_DENIED</code></td><td>拿只读令牌调写接口。换成读写令牌，或去掉写操作。</td></tr>
+          <tr><td>404</td><td><code>DOMAIN_NOT_FOUND</code></td><td>域名不在库里。先通过管理台导入，或用 <code>GET /api/v1/domains?q=</code> 确认写法（不带 <code>www.</code>）。</td></tr>
+          <tr><td>409</td><td><code>ZONE_NOT_FOUND</code></td><td>域名不在当前 Cloudflare 账号下。改在对应服务商控制台操作。</td></tr>
+          <tr><td>429</td><td><code>RATE_LIMITED</code></td><td>超过 60 次 / 分钟。按 <code>Retry-After</code> 退避，或把轮询间隔拉到 1 分钟以上。</td></tr>
+          <tr><td>501</td><td><code>WRITE_NOT_CONFIGURED</code></td><td>没配 <code>CF_API_TOKEN</code>，写接口不可用。执行 <code>wrangler secret put CF_API_TOKEN</code> 并授予 DNS:Edit。</td></tr>
+          <tr><td>502</td><td><code>PROVIDER_ERROR</code> / <code>WRITE_FAILED</code> / <code>DNS_LOOKUP_FAILED</code></td><td>上游（Cloudflare / DoH / RDAP）返回异常。看 <code>error</code> 里的原始信息，通常是权限、域名不在账号下或网络不可达。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 07 -->
+  <section id="checklist">
+    <div class="sec-head"><span class="num">07 / TROUBLESHOOTING</span><h2>排错清单</h2></div>
+    <div class="card">
+      <ul class="check">
+        <li><span class="mark">1</span><span><strong>一直 401？</strong>先用调试器的「本平台开发者 API」预设发一次：把令牌粘到 <code>Authorization: Bearer </code> 后面。通了说明脚本里的引号或换行有问题。</span></li>
+        <li><span class="mark">2</span><span><strong>令牌明明对，但列表里显示「已撤销」？</strong>撤销是不可逆的，重新生成一个即可；旧令牌不会因为数据库重部署而复活。</span></li>
+        <li><span class="mark">3</span><span><strong>升级后 500 报 <code>no such table: api_tokens</code>？</strong>旧库没跑迁移脚本。执行 <code>wrangler d1 execute domain-pilot-db --remote --file=./migration-004-api.sql</code>。</span></li>
+        <li><span class="mark">4</span><span><strong>写记录返回 501？</strong>没配 <code>CF_API_TOKEN</code>。注意这个 Token 需要 <code>Zone:Read</code> + <code>DNS:Edit</code>，与只读导入用的 Token 不同。</span></li>
+        <li><span class="mark">5</span><span><strong>写记录返回 409？</strong>该域名不在这个 CF 账号（可能是 NS 已改到别处）。用 <code>GET /api/v1/domains?q=域名</code> 看 <code>dns_provider</code> 是否真是 Cloudflare。</span></li>
+        <li><span class="mark">6</span><span><strong>调试器提示「该地址不允许访问」？</strong>目标落在内网或云元数据段，属于 SSRF 防护；换公网地址，或直接在本机用 curl 调。</span></li>
+        <li><span class="mark">7</span><span><strong>调试器提示「请求失败：fetch failed」？</strong>目标站点拒绝连接或本机网络不可达（例如某些网络访问 <code>rdap.org</code> 会超时）。先用 DoH 预设确认出网正常，再判断是不是目标站点的问题。</span></li>
+        <li><span class="mark">8</span><span><strong>想限制得更死？</strong>把只读令牌交给所有脚本，写操作只留给人手动做；或者干脆只在需要改解析的那一次临时生成读写令牌，用完就撤。</span></li>
+      </ul>
+    </div>
+
+    <div class="grid-3" style="margin-top:16px">
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">轮询节奏</h4><p class="lead" style="margin:0;font-size:12.5px">到期检查每天一次就够。60 次 / 分钟是为突发调用留的，不建议当轮询配额用。</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">缓存优先</h4><p class="lead" style="margin:0;font-size:12.5px">日常读 <code>/dns</code> 不加 <code>live=1</code>，用 D1 缓存；只有排障时才实时回源，省配额也省服务商 API 调用。</p></div>
+      <div class="card"><h4 style="margin:0 0 6px;font-size:14px">一个用途一个令牌</h4><p class="lead" style="margin:0;font-size:12.5px">名称写清用途，出问题时能一眼定位是哪个脚本、该撤哪个。</p></div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  Domain Pilot · 开发者 API 接入指南 · 与 <a href="DEPLOYMENT-GUIDE.html">部署手册</a>、<a href="DASHBOARD-DEPLOY.html">纯面板部署</a>、<a href="DEPLOY-TUTORIAL.html">Workers 教程</a> 配套使用
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const code = button.parentElement.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        const old = button.textContent;
+        button.textContent = '已复制 ✓';
+        setTimeout(() => { button.textContent = old; }, 1600);
+      } catch {
+        button.textContent = '复制失败';
+      }
+    });
+  });
+</script>
+</body>
+</html>

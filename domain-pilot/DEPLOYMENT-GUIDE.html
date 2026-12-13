@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain Pilot · 图文部署手册</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --sub: #475569;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --paper: #ffffff;
+    --bg: #f6f8fb;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --blue: #2563eb;
+    --blue-soft: #dbeafe;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --red: #dc2626;
+    --code: #0b1220;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.75;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  h1, h2, h3, h4 { line-height: 1.3; margin: 0; }
+  code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+
+  /* 封面 */
+  .hero {
+    position: relative; overflow: hidden; padding: 70px 24px 64px;
+    background: radial-gradient(800px 380px at 82% -10%, rgba(74,222,128,.24), transparent 65%),
+                radial-gradient(620px 380px at 6% 20%, rgba(37,99,235,.16), transparent 65%),
+                linear-gradient(135deg, #0b1220, #111c2e);
+    color: #f8fafc;
+  }
+  .hero::after {
+    content: ''; position: absolute; inset: auto -10% -120px auto; width: 420px; height: 420px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.08);
+  }
+  .hero-inner { max-width: 1000px; margin: 0 auto; position: relative; z-index: 1; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px;
+    border: 1px solid rgba(74,222,128,.4); border-radius: 999px;
+    background: rgba(74,222,128,.1); color: #86efac; font-size: 12px; font-weight: 700;
+    letter-spacing: .6px;
+  }
+  .badge .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+  .hero h1 { margin: 20px 0 12px; font-size: clamp(32px, 5vw, 50px); letter-spacing: -1.4px; }
+  .hero h1 span { color: #4ade80; }
+  .hero p { margin: 0; max-width: 650px; color: #a9b7cb; font-size: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .meta span {
+    padding: 7px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px;
+    background: rgba(255,255,255,.05); color: #cbd5e1; font-size: 12px;
+  }
+
+  /* 目录 */
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px 80px; }
+  .toc {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;
+    margin: -26px 0 44px; position: relative; z-index: 2;
+  }
+  .toc a {
+    display: flex; align-items: center; gap: 10px; padding: 14px 16px;
+    background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+    color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: 0 8px 24px rgba(15,23,42,.05);
+  }
+  .toc a:hover { border-color: #86efac; transform: translateY(-2px); }
+  .toc b {
+    display: grid; place-items: center; width: 24px; height: 24px; flex: none;
+    border-radius: 7px; background: var(--green-soft); color: var(--green); font-size: 11px;
+  }
+
+  section { margin: 0 0 48px; scroll-margin-top: 20px; }
+  .sec-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .sec-head .num {
+    font-size: 12px; font-weight: 800; letter-spacing: 1.5px; color: var(--green);
+  }
+  .sec-head h2 { font-size: 26px; letter-spacing: -.6px; }
+  .lead { margin: 0 0 22px; color: var(--sub); }
+
+  .card {
+    background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+    padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,.045);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+  /* 架构图 */
+  .arch { padding: 16px; overflow-x: auto; }
+  .arch svg { display: block; width: 100%; min-width: 720px; height: auto; }
+
+  /* 步骤 */
+  .steps { position: relative; padding-left: 40px; }
+  .steps::before {
+    content: ''; position: absolute; left: 15px; top: 12px; bottom: 12px;
+    width: 2px; background: linear-gradient(var(--green), var(--blue));
+  }
+  .step { position: relative; margin-bottom: 30px; }
+  .step::before {
+    content: attr(data-step); position: absolute; left: -40px; top: 2px;
+    width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 12px; font-weight: 800;
+    box-shadow: 0 0 0 5px var(--bg);
+  }
+  .step h3 { font-size: 18px; margin-bottom: 8px; }
+  .step p { margin: 0 0 12px; color: var(--sub); }
+  .step .card { padding: 18px 20px; }
+
+  /* 代码块 */
+  .code-wrap { position: relative; margin: 12px 0; }
+  .grid-2 > *, .grid-3 > *, .shot-row > * { min-width: 0; }
+  pre {
+    margin: 0; padding: 18px 18px 18px 20px; border-radius: 12px;
+    background: var(--code); color: #e2e8f0; font-size: 12.5px; line-height: 1.8;
+    overflow-x: auto; border: 1px solid #1e293b;
+  }
+  pre .c { color: #64748b; }
+  pre .g { color: #86efac; }
+  pre .y { color: #fde68a; }
+  .copy {
+    position: absolute; right: 10px; top: 10px; padding: 5px 10px;
+    border: 1px solid #334155; border-radius: 7px; background: #1e293b; color: #cbd5e1;
+    font-size: 11px; cursor: pointer;
+  }
+  .copy:hover { background: #334155; color: #fff; }
+
+  .note {
+    display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px;
+    border-radius: 10px; font-size: 13px; line-height: 1.65;
+  }
+  .note b { flex: none; }
+  .note.tip { background: var(--green-soft); color: #14532d; }
+  .note.warn { background: var(--amber-soft); color: #78350f; }
+  .note.info { background: var(--blue-soft); color: #1e3a8a; }
+
+  /* 截图 */
+  figure { margin: 18px 0 0; }
+  .shot {
+    display: block; width: 100%; border: 1px solid #cbd5e1; border-radius: 12px;
+    background: #0b0e14; box-shadow: 0 14px 36px rgba(15,23,42,.12);
+  }
+  figcaption { margin-top: 9px; color: var(--muted); font-size: 12px; text-align: center; }
+  .shot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* 检查清单 */
+  .check { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+  .check li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+  .check .mark {
+    display: grid; place-items: center; width: 20px; height: 20px; flex: none;
+    border-radius: 6px; background: var(--green-soft); color: var(--green); font-size: 12px; font-weight: 800;
+  }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .pill.g { background: var(--green-soft); color: var(--green); }
+  .pill.b { background: var(--blue-soft); color: var(--blue); }
+  .pill.a { background: var(--amber-soft); color: var(--amber); }
+
+  /* 表格 */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #f8fafc; color: var(--sub); font-weight: 700; }
+  tr:last-child td { border-bottom: 0; }
+  td code { padding: 2px 6px; border-radius: 5px; background: #f1f5f9; color: #0f172a; font-size: 11.5px; }
+
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+  .flow-item { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+  .flow-item .idx { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: 1px; }
+  .flow-item h4 { margin: 6px 0 6px; font-size: 14px; }
+  .flow-item p { margin: 0; color: var(--sub); font-size: 12.5px; }
+
+  footer {
+    padding: 30px 24px 40px; text-align: center; color: var(--muted); font-size: 12px;
+    border-top: 1px solid var(--line); background: #fff;
+  }
+  @media (max-width: 760px) {
+    .grid-2, .grid-3, .flow, .shot-row { grid-template-columns: 1fr; }
+    .steps { padding-left: 32px; }
+    .steps::before { left: 11px; }
+    .step::before { left: -32px; width: 26px; height: 26px; }
+    .hero { padding-top: 46px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="badge"><span class="dot"></span> DOMAIN PILOT · DEPLOYMENT GUIDE</span>
+    <h1>域名管理平台<br><span>Cloudflare 部署手册</span></h1>
+    <p>用 Workers + D1 托管完整管理后台，配合 RDAP 与 Cloudflare / DNSPod / 阿里云 / 公共 DNS 多路数据源自动读取注册信息和解析记录，告别人工录入；概览卡片可按到期状态一键筛选，另有头像、背景图与主题色设置。本手册包含架构说明、逐步命令、真实界面截图与排错清单。</p>
+    <div class="meta">
+      <span>版本 v1.3 · 2026-12-12</span>
+      <span>技术栈 Workers / D1 / RDAP / DoH</span>
+      <span>预计耗时 5–10 分钟</span>
+      <span>免费额度可用</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc">
+    <a href="#arch"><b>01</b> 理解架构</a>
+    <a href="#prepare"><b>02</b> 部署前准备</a>
+    <a href="#deploy"><b>03</b> 六步部署</a>
+    <a href="#import"><b>04</b> 自动导入用法</a>
+    <a href="#credentials"><b>05</b> 读取凭证</a>
+    <a href="#personal"><b>06</b> 个性化设置</a>
+    <a href="#expiry"><b>07</b> 到期筛选</a>
+    <a href="#faq"><b>08</b> 问题排查</a>
+    <a href="#cheat"><b>09</b> 命令速查</a>
+  </nav>
+
+  <!-- 架构 -->
+  <section id="arch">
+    <div class="sec-head"><span class="num">01 / ARCHITECTURE</span><h2>它是怎么跑起来的</h2></div>
+    <p class="lead">没有服务器、没有数据库运维。浏览器只和 Worker 通信；Worker 负责页面、鉴权、API 和外网查询；D1 保存域名资产与个性化设置。DNS 读取可走 Cloudflare、腾讯云 DNSPod、阿里云 DNS 官方 API，未配置凭证时自动回退到公共 DNS-over-HTTPS。</p>
+    <div class="card arch">
+      <svg viewBox="0 0 1000 330" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#dcfce7"/><stop offset="1" stop-color="#dbeafe"/>
+          </linearGradient>
+        </defs>
+        <!-- browser -->
+        <rect x="24" y="118" width="170" height="92" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="109" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">你的浏览器</text>
+        <text x="109" y="176" text-anchor="middle" font-size="11" fill="#64748b">管理后台 UI</text>
+        <text x="109" y="193" text-anchor="middle" font-size="11" fill="#64748b">登录 / 查询 / 导入</text>
+        <!-- worker -->
+        <rect x="300" y="80" width="260" height="168" rx="18" fill="url(#wg)" stroke="#86efac" stroke-width="2"/>
+        <text x="430" y="118" text-anchor="middle" font-size="17" font-weight="800" fill="#14532d">Cloudflare Worker</text>
+        <rect x="322" y="136" width="216" height="30" rx="8" fill="#fff" stroke="#bbf7d0"/>
+        <text x="430" y="156" text-anchor="middle" font-size="12" fill="#334155">静态页面 + 鉴权 + API</text>
+        <rect x="322" y="174" width="100" height="30" rx="8" fill="#fff" stroke="#bbf7d0"/>
+        <text x="372" y="194" text-anchor="middle" font-size="11" fill="#334155">RDAP 查询</text>
+        <rect x="438" y="174" width="100" height="30" rx="8" fill="#fff" stroke="#bbf7d0"/>
+        <text x="488" y="194" text-anchor="middle" font-size="11" fill="#334155">DNS 查询</text>
+        <text x="430" y="228" text-anchor="middle" font-size="11" fill="#475569">Secrets 保存密码 / Token</text>
+        <!-- d1 -->
+        <rect x="660" y="118" width="160" height="92" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="740" y="152" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">D1 数据库</text>
+        <text x="740" y="176" text-anchor="middle" font-size="11" fill="#64748b">域名 / 到期 / 证书</text>
+        <text x="740" y="193" text-anchor="middle" font-size="11" fill="#64748b">解析记录 / 同步时间</text>
+        <!-- external -->
+        <rect x="660" y="24" width="300" height="58" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="810" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">RDAP 公共注册信息</text>
+        <text x="810" y="67" text-anchor="middle" font-size="10.5" fill="#64748b">注册商 / 注册与到期日 / NS / 状态</text>
+        <rect x="660" y="246" width="300" height="58" rx="12" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+        <text x="810" y="270" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">DNS 记录数据源</text>
+        <text x="810" y="289" text-anchor="middle" font-size="10.5" fill="#64748b">CF / DNSPod / 阿里云 API → 公共 DoH 兜底</text>
+        <!-- arrows -->
+        <path d="M194 164 H290" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="288,159 288,169 298,164" fill="#94a3b8"/>
+        <path d="M290 152 H194" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4 4"/>
+        <polygon points="196,147 196,157 186,152" fill="#94a3b8"/>
+        <path d="M560 164 H650" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="648,159 648,169 658,164" fill="#94a3b8"/>
+        <path d="M470 80 V64 H650" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="648,59 648,69 658,64" fill="#94a3b8"/>
+        <path d="M490 248 V272 H650" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        <polygon points="648,267 648,277 658,272" fill="#94a3b8"/>
+        <text x="218" y="153" font-size="10" fill="#64748b">HTTPS</text>
+        <text x="580" y="153" font-size="10" fill="#64748b">读写</text>
+      </svg>
+    </div>
+    <div class="note info"><b>说明</b><span>RDAP 公开查询注册信息，无需 Token。DNS 记录有四条路径：Cloudflare API（可读代理状态）、腾讯云 DNSPod API、阿里云 DNS API，以及公共 DNS-over-HTTPS 兜底。所有密钥只放在 Worker Secrets 中，前端不会接触。</span></div>
+  </section>
+
+  <!-- 准备 -->
+  <section id="prepare">
+    <div class="sec-head"><span class="num">02 / BEFORE YOU START</span><h2>部署前准备</h2></div>
+    <div class="grid-3">
+      <div class="card"><h3>☁️ Cloudflare 账号</h3><p class="lead" style="margin:8px 0 0">需要能创建 Worker 和 D1 数据库。免费计划即可。</p></div>
+      <div class="card"><h3>💻 Node.js 22+</h3><p class="lead" style="margin:8px 0 0">本地预览和 Wrangler 命令行需要；线上运行不依赖 Node。</p></div>
+      <div class="card"><h3>🔑 读取密钥（可选）</h3><p class="lead" style="margin:8px 0 0">想读到精确解析记录再配：Cloudflare Token、腾讯云 DNSPod、阿里云 DNS，配任意一组即可，全都只给只读权限。</p></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:12px">准备清单</h3>
+      <ul class="check">
+        <li><span class="mark">✓</span><span>已拿到项目目录 <code>domain-pilot/</code>，能看到 <code>wrangler.toml</code>、<code>worker.js</code>、<code>schema.sql</code>。</span></li>
+        <li><span class="mark">✓</span><span>已在 Cloudflare 完成登录，且账号下没有同名 Worker。</span></li>
+        <li><span class="mark">✓</span><span>决定登录密码，并准备一个随机串作为会话签名密钥。</span></li>
+        <li><span class="mark">✓</span><span>如果旧数据库需要升级，准备好依次执行 <code>migration-002-import.sql</code> 与 <code>migration-003-settings.sql</code>。</span></li>
+        <li><span class="mark">✓</span><span>想读精确解析记录的话，先在对应云平台建好只读子账号，拿到密钥（见 <a href="#credentials">05 读取凭证</a>）。</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 部署 -->
+  <section id="deploy">
+    <div class="sec-head"><span class="num">03 / STEP BY STEP</span><h2>六步完成部署</h2></div>
+    <p class="lead">在项目目录 <code>domain-pilot/</code> 下依次执行。每一步都有明确目的和验证方式。</p>
+    <div class="note tip"><b>需要更细的逐步讲解？</b><span>配套的 <a href="DEPLOY-TUTORIAL.html">Cloudflare Workers 图文部署教程</a> 把每一步的命令输出、界面截图和报错处理都拆开讲，第一次部署建议先看它。完全不想碰命令行的话，走 <a href="DASHBOARD-DEPLOY.html">纯面板部署路线</a>。</span></div>
+
+    <div class="card">
+      <figure>
+        <img class="shot" src="guide-images/domain-pilot-overview.png" alt="部署完成后的管理后台概览页">
+        <figcaption>部署完成后的效果：深色主题概览页，数据来自 D1。</figcaption>
+      </figure>
+    </div>
+
+    <div class="steps" style="margin-top:30px">
+      <div class="step" data-step="1">
+        <h3>安装并登录 Wrangler</h3>
+        <p>Cloudflare 官方命令行工具，负责创建数据库、写入密钥和发布 Worker。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>npm install -g wrangler
+wrangler login</code></pre>
+        </div>
+        <div class="note tip"><b>验证</b><span>浏览器会弹出 Cloudflare 授权页，点「允许」后终端显示登录成功。</span></div>
+      </div>
+
+      <div class="step" data-step="2">
+        <h3>创建 D1 数据库</h3>
+        <p>创建一个名为 <code>domain-pilot-db</code> 的数据库，命令会返回一段 <code>database_id</code>。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 create domain-pilot-db</code></pre>
+        </div>
+        <div class="note warn"><b>关键</b><span>把返回的 <code>database_id</code> 填进 <code>wrangler.toml</code> 里 <code>[[d1_databases]]</code> 下的 <code>database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"</code>。不填这一步，Worker 会连不上数据库。</span></div>
+      </div>
+
+      <div class="step" data-step="3">
+        <h3>写入表结构和示例数据</h3>
+        <p><code>schema.sql</code> 会创建 <code>domains</code> 表、索引和 5 条示例域名（含截图中的 <code>nvpusa.pua</code>）。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler d1 execute domain-pilot-db --remote --file=./schema.sql</code></pre>
+        </div>
+        <div class="note info"><b>升级旧库</b><span>如果你之前已经部署过旧版本，不要重复执行 schema，依次执行：<code>wrangler d1 execute domain-pilot-db --remote --file=./migration-002-import.sql</code> 和 <code>wrangler d1 execute domain-pilot-db --remote --file=./migration-003-settings.sql</code>。它们只新增字段和设置表，不会删数据。</span></div>
+      </div>
+
+      <div class="step" data-step="4">
+        <h3>配置密钥（Secrets）</h3>
+        <p>密码用于登录；会话密钥用于签名 Cookie；DNS Token 只在需要读取解析记录时配置。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler secret put ADMIN_PASSWORD
+wrangler secret put SESSION_SECRET
+wrangler secret put CF_API_TOKEN           # 可选：Cloudflare
+wrangler secret put DNSPOD_SECRET_ID       # 可选：腾讯云 DNSPod
+wrangler secret put DNSPOD_SECRET_KEY
+wrangler secret put ALIYUN_ACCESS_KEY_ID   # 可选：阿里云 DNS
+wrangler secret put ALIYUN_ACCESS_KEY_SECRET</code></pre>
+        </div>
+        <div class="note tip"><b>生成随机密钥</b><span><code>SESSION_SECRET</code> 可用 <code>openssl rand -hex 32</code> 生成。三条命令都是交互式输入，输入后不会回显。</span></div>
+        <table style="margin-top:14px">
+          <thead><tr><th>密钥</th><th>作用</th><th>是否必填</th></tr></thead>
+          <tbody>
+            <tr><td><code>ADMIN_PASSWORD</code></td><td>管理后台登录密码</td><td><span class="pill g">必填</span></td></tr>
+            <tr><td><code>SESSION_SECRET</code></td><td>HMAC 签名并验证会话 Cookie</td><td><span class="pill g">必填</span></td></tr>
+            <tr><td><code>CF_API_TOKEN</code></td><td>读取 CF 托管域名的解析记录与代理状态</td><td><span class="pill a">可选</span></td></tr>
+            <tr><td><code>DNSPOD_SECRET_ID</code><br><code>DNSPOD_SECRET_KEY</code></td><td>通过 DNSPod API 读取腾讯云托管域名的解析记录</td><td><span class="pill a">可选</span></td></tr>
+            <tr><td><code>ALIYUN_ACCESS_KEY_ID</code><br><code>ALIYUN_ACCESS_KEY_SECRET</code></td><td>通过阿里云 DNS API 读取云解析记录</td><td><span class="pill a">可选</span></td></tr>
+          </tbody>
+        </table>
+        <div class="note warn"><b>权限建议</b><span>三家厂商的密钥都只授予「读取解析记录」权限即可：Cloudflare 用 <code>Zone:Read + DNS:Read</code>；DNSPod 仅允许 <code>DescribeRecordList</code>；阿里云用 <code>AliyunDNSReadOnlyAccess</code>。不要给写入或删除权限。</span></div>
+      </div>
+
+      <div class="step" data-step="5">
+        <h3>发布 Worker</h3>
+        <p>一条命令将前端静态资源和 API 一起发布到 Cloudflare 边缘网络。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler deploy</code></pre>
+        </div>
+        <div class="note tip"><b>输出</b><span>终端会显示类似 <code>https://domain-pilot.你的账号.workers.dev</code> 的地址，打开即可登录。</span></div>
+      </div>
+
+      <div class="step" data-step="6">
+        <h3>登录并验证</h3>
+        <p>用刚才设置的 <code>ADMIN_PASSWORD</code> 登录，然后检查列表页是否出现示例域名。</p>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code># 可选：绑定自有域名
+# 在 wrangler.toml 追加：
+[[routes]]
+pattern = "domain.example.com/*"
+zone_name = "example.com"</code></pre>
+        </div>
+        <figure>
+          <img class="shot" src="guide-images/domain-pilot-domains.png" alt="域名管理列表页">
+          <figcaption>列表页：状态灯、期限/状态标签、DNS、注册商、到期日、证书和三个操作按钮。</figcaption>
+        </figure>
+        <div class="note info"><b>登录后先看这个</b><span>概览页四张卡片「全部 / 正常 / 临到期 / 已到期」可以直接点击筛选，看到过期或即将到期的域名后，逐条点「已续期」即可顺延到期日。完整说明见 <a href="#expiry">07 到期筛选</a>。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 导入 -->
+  <section id="import">
+    <div class="sec-head"><span class="num">04 / AUTO IMPORT</span><h2>使用自动导入</h2></div>
+    <p class="lead">点击顶部「自动导入」，弹窗里有三个页签：<b>单个域名（RDAP）</b>、<b>JSON 清单</b>、<b>注册商 API</b>。单个域名模式输入域名并选择解析数据源，系统先给出预览，确认后才写入 D1；CF、腾讯云 DNSPod、阿里云 DNS 托管的域名都可走官方 API，其他域名走公共 DoH。也可以在编辑弹窗里对单个域名点「拉取注册信息」。</p>
+
+    <div class="flow">
+      <div class="flow-item"><div class="idx">STEP 01</div><h4>输入域名与数据源</h4><p>例如 baidu.com。选择自动、Cloudflare、DNSPod、阿里云或公共 DoH；默认自动按可用凭证依次尝试。</p></div>
+      <div class="flow-item"><div class="idx">STEP 02</div><h4>核对预览</h4><p>左侧是注册信息，右侧是解析记录；底部显示将被写入的字段，到期日可以手动改。</p></div>
+      <div class="flow-item"><div class="idx">STEP 03</div><h4>确认保存</h4><p>已存在的域名会更新而不是重复创建；保存后可在列表里点记录数查看明细。</p></div>
+    </div>
+
+    <div class="card">
+      <figure style="margin:0">
+        <img class="shot" src="guide-images/domain-pilot-provider-select.png" alt="解析数据源选择框">
+        <figcaption>数据源下拉框：自动模式最省心；指定厂商时如果凭证未配置会给出明确提示。</figcaption>
+      </figure>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <figure style="margin:0">
+        <img class="shot" src="guide-images/domain-pilot-import-result.png" alt="自动导入弹窗的查询结果预览">
+        <figcaption>查询预览：左侧注册信息来自 RDAP，右侧解析记录自动选择最优数据源。</figcaption>
+      </figure>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <figure style="margin:0">
+        <img class="shot" src="guide-images/domain-pilot-public-dns.png" alt="非 Cloudflare 托管域名的解析记录读取结果">
+        <figcaption>非 Cloudflare 托管的 baidu.com 也能读取 A / MX / TXT 等记录，来源标记为 PUBLIC DNS。</figcaption>
+      </figure>
+    </div>
+
+    <div class="shot-row" style="margin-top:16px">
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-imported-row.png" alt="导入后在列表中显示的域名">
+          <figcaption>保存后列表中出现该域名，注册商和到期日已自动填好。</figcaption>
+        </figure>
+      </div>
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-edit-fetch.png" alt="编辑弹窗中的拉取注册信息按钮">
+          <figcaption>编辑单个域名时，可用「拉取注册信息」按钮覆盖字段。</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">数据字段对照</h3>
+      <table>
+        <thead><tr><th>平台字段</th><th>自动来源</th><th>无法自动获取时</th></tr></thead>
+        <tbody>
+          <tr><td>注册商 / 注册商链接</td><td>RDAP 注册商实体</td><td>手动填写</td></tr>
+          <tr><td>注册日期 / 域名到期</td><td>RDAP events</td><td>到期日必填，可手动补</td></tr>
+          <tr><td>域名状态</td><td>RDAP status</td><td>平台「使用中/待续期/已停用」需人工判断</td></tr>
+          <tr><td>解析 IP / 解析记录</td><td>Cloudflare / DNSPod / 阿里云官方 API；无凭证或不在对应平台时走公共 DNS-over-HTTPS</td><td>可在导入弹窗手动切换数据源</td></tr>
+          <tr><td>证书有效期</td><td>暂不自动获取</td><td>手动填写或由其他监控同步</td></tr>
+          <tr><td>注册期限</td><td>按注册到到期的年份估算</td><td>可在预览中调整</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note info" style="margin-top:14px"><b>隐私说明</b><span>RDAP 可能按注册局政策隐藏联系人信息；平台只读取注册商、日期、状态和 NS，不会展示个人联系方式。</span></div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">一次导入整份域名清单</h3>
+      <p class="lead" style="margin:0 0 10px">已经有一份域名备份（JSON 数组）时，不用一个个点新增，用导入脚本一次灌进去：</p>
+      <div class="code-wrap">
+        <button class="copy">复制</button>
+        <pre><code># 本地预览库写入 + 生成 import-domains.sql
+node import-domains.mjs "C:/Users/xgf/Desktop/domain_list_backup_2026-12-12.json"
+
+# 只生成 SQL，给线上 D1 用
+node import-domains.mjs backup.json --only-sql
+wrangler d1 execute domain-pilot-db --remote --file=./import-domains.sql</code></pre>
+      </div>
+      <table style="margin-top:12px">
+        <thead><tr><th style="width:34%">备份字段</th><th>导入后的处理</th></tr></thead>
+        <tbody>
+          <tr><td><code>domain</code></td><td>域名，同名会用最新数据覆盖旧记录</td></tr>
+          <tr><td><code>registrationDate</code> / <code>expirationDate</code></td><td>注册日期与到期日，到期早于今天则标为「已到期」</td></tr>
+          <tr><td><code>system</code> / <code>systemURL</code></td><td>归一化为注册商名与官网链接，网址形式的自动取主机名</td></tr>
+          <tr><td><code>renewalPeriod</code> + <code>renewalUnit</code></td><td>换算成「一年期 / 十年期」，非标准值保留原样（如 99年期）</td></tr>
+          <tr><td><code>registerAccount</code></td><td>写进备注，方便判断哪条属于哪个账号</td></tr>
+        </tbody>
+      </table>
+      <figure style="margin-top:14px">
+        <img class="shot" src="guide-images/domain-pilot-import-batch.png" alt="批量导入后的域名列表">
+        <figcaption>25 条备份域名导入后的列表：注册商与到期日已填好，DNS 服务商标为「待确认」，等自动导入补齐。</figcaption>
+      </figure>
+      <div class="note tip" style="margin-top:14px"><b>DNS 为什么是「待确认」</b><span>备份里没有 DNS 托管信息。导入后对单条域名点「拉取注册信息」，或重新走一次自动导入，就会补上真实的服务商与解析记录。</span></div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">界面里的三种导入方式</h3>
+      <p class="lead" style="margin:0 0 12px">顶部「自动导入」弹窗现在有三个页签，不用命令行也能把整份清单灌进来：</p>
+      <table>
+        <thead><tr><th style="width:24%">方式</th><th>适合场景</th><th>怎么用</th></tr></thead>
+        <tbody>
+          <tr><td><b>单个域名（RDAP）</b></td><td>零散新增、想连带拉解析记录</td><td>输入域名 → 查询 → 核对预览后保存</td></tr>
+          <tr><td><b>JSON 清单</b></td><td>已有备份文件或导出的数组</td><td>选文件或粘贴 JSON → 解析并预览 → 勾选后导入</td></tr>
+          <tr><td><b>注册商 API</b></td><td>服务商提供开放接口，想直接拉清单</td><td>填接口地址 / 鉴权头 / 列表路径 / 字段映射 → 拉取并预览</td></tr>
+        </tbody>
+      </table>
+
+      <div class="shot-row" style="margin-top:16px">
+        <div>
+          <figure style="margin:0">
+            <img class="shot" src="guide-images/import-json-preview.png" alt="JSON 清单导入预览">
+            <figcaption>JSON 清单：识别 25 条、全部可导入，注册商与期限已归一化。</figcaption>
+          </figure>
+        </div>
+        <div>
+          <figure style="margin:0">
+            <img class="shot" src="guide-images/import-api-preview.png" alt="注册商 API 拉取预览">
+            <figcaption>注册商 API：拉到 31 条，30 天内到期的 1 条被标黄。</figcaption>
+          </figure>
+        </div>
+      </div>
+
+      <div class="note info" style="margin-top:14px"><b>字段映射怎么填</b><span>「列表路径」是从返回 JSON 里取数组的位置，例如 Cloudflare 的 <code>result</code>、本平台 API 的 <code>data</code>、有的服务商是 <code>data.list</code>。字段映射留空时会自动识别常见键名（<code>name / domain / domainName</code>、<code>expirationDate / expires_at</code>、<code>system / registrar</code> 等）。日期支持 <code>2027-06-01</code>、<code>2027/6/1</code>、<code>2027年6月1日</code> 与时间戳。</span></div>
+
+      <div class="note warn" style="margin-top:10px"><b>缺到期日的行</b><span>接口往往不返回到期时间（例如 Cloudflare Zones）。这类行会标红「待补日期」，必须在预览表格里补上日期才能导入；也可以直接取消勾选跳过。</span></div>
+
+      <div class="note tip" style="margin-top:10px"><b>两个安全边界</b><span>单次最多 500 条；同名域名用手里的最新数据覆盖旧的（预览里标「已存在·更新」，同批重复只留最后一条）。API 拉取走服务端代理，内网地址（<code>127.x</code>、<code>10.x</code>、<code>192.168.x</code>、<code>169.254.x</code> 等）会被拒绝，避免被当成 SSRF 跳板。</span></div>
+    </div>
+  </section>
+
+  <!-- 凭证 -->
+  <section id="credentials">
+    <div class="sec-head"><span class="num">05 / CREDENTIALS</span><h2>三家厂商的读取凭证</h2></div>
+    <p class="lead">三家平台的解析记录都需要一对只读密钥。按下面的路径创建，填进 Worker Secret 即可；不配置也能用，只是解析记录会退回公共 DoH。</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Cloudflare</h3>
+        <p class="lead" style="margin:8px 0 10px">Dashboard → My Profile → API Tokens → Create Token → <b>Edit zone DNS</b> 模板，把权限改成 <code>Zone:Read</code> + <code>DNS:Read</code>，Zone Resources 选 All zones。</p>
+        <p class="lead" style="margin:0">写入 <code>CF_API_TOKEN</code>。额外能读到代理状态（橙云/灰云）和精确 TTL。</p>
+      </div>
+      <div class="card">
+        <h3>腾讯云 DNSPod</h3>
+        <p class="lead" style="margin:8px 0 10px">控制台 → 访问管理 CAM → 用户 → 新建子用户（编程访问），策略勾选 <code>QcloudDNSPodReadOnlyAccess</code>，创建后保存 SecretId 与 SecretKey。</p>
+        <p class="lead" style="margin:0">写入 <code>DNSPOD_SECRET_ID</code> 与 <code>DNSPOD_SECRET_KEY</code>。调用 <code>DescribeRecordList</code>，可读解析线路。</p>
+      </div>
+      <div class="card">
+        <h3>阿里云 DNS</h3>
+        <p class="lead" style="margin:8px 0 10px">控制台 → RAM 访问控制 → 用户 → 创建用户（OpenAPI 调用访问），授权 <code>AliyunDNSReadOnlyAccess</code>，保存 AccessKey ID 与 Secret。</p>
+        <p class="lead" style="margin:0">写入 <code>ALIYUN_ACCESS_KEY_ID</code> 与 <code>ALIYUN_ACCESS_KEY_SECRET</code>。调用 <code>DescribeDomainRecords</code>。</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">四个数据源能读到什么</h3>
+      <table>
+        <thead><tr><th>数据源</th><th>记录范围</th><th>独有能力</th><th>失败时的表现</th></tr></thead>
+        <tbody>
+          <tr><td>Cloudflare API</td><td>该账号下全部 Zone</td><td>代理状态、精确 TTL、仅 DNS / 代理模式</td><td>域名不在该账号 → 自动尝试下一个数据源</td></tr>
+          <tr><td>腾讯云 DNSPod</td><td>该账号下全部域名</td><td>解析线路（默认 / 电信 / 联通 / 境外）</td><td>凭证错误 → 提示「DNSPod API：…」并继续回退</td></tr>
+          <tr><td>阿里云 DNS</td><td>该账号下全部域名</td><td>解析线路、权重、云解析版本</td><td>凭证错误 → 提示「阿里云 DNS API：…」并继续回退</td></tr>
+          <tr><td>公共 DoH</td><td>任意域名</td><td>无需凭证，A/AAAA/CNAME/MX/TXT/NS/CAA</td><td>多端点自动回退，全失败才报错</td></tr>
+        </tbody>
+      </table>
+      <div class="note tip" style="margin-top:14px"><b>怎么判断走的是哪条路</b><span>导入预览右上角的标签会直接标出来源：<code>CLOUDFLARE</code> / <code>DNSPOD</code> / <code>ALIYUN</code> / <code>PUBLIC DNS</code>；下方说明文字会列出被跳过的数据源及原因。</span></div>
+    </div>
+  </section>
+
+  <!-- 个性化 -->
+  <section id="personal">
+    <div class="sec-head"><span class="num">06 / PERSONALIZATION</span><h2>个性化设置</h2></div>
+    <p class="lead">点击左下角管理员卡片即可更换头像、背景图和主题色。图片会先在浏览器里压缩，再保存到 D1，换设备登录后自动同步。</p>
+    <div class="grid-2">
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-settings.png" alt="个性化设置弹窗">
+          <figcaption>设置弹窗：头像、背景图与 5 种主题色。</figcaption>
+        </figure>
+      </div>
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-themed.png" alt="应用自定义主题后的后台">
+          <figcaption>应用紫色主题与自定义背景后的效果，文字仍然清晰可读。</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <table>
+        <thead><tr><th>项目</th><th>说明</th><th>限制</th></tr></thead>
+        <tbody>
+          <tr><td>用户头像</td><td>缩放为最长边 320px，显示在左下角管理员卡片</td><td>PNG / JPEG / WebP，约 1.5 MB 内</td></tr>
+          <tr><td>背景图片</td><td>缩放为最长边 1600px，自动叠加暗色遮罩保证可读性</td><td>PNG / JPEG / WebP，约 1.5 MB 内</td></tr>
+          <tr><td>主题色</td><td>绿 / 蓝 / 紫 / 橙 / 粉，影响主按钮、状态灯、强调色</td><td>预设色，避免对比度失控</td></tr>
+          <tr><td>存储位置</td><td>D1 的 <code>app_settings</code> 表，与域名数据一起备份</td><td>旧库需执行 <code>migration-003-settings.sql</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note tip"><b>小技巧</b><span>点击「移除」后再保存即可恢复默认头像或背景；主题色选回绿色即可恢复初始外观。所有改动都只对当前登录可见，不会影响其他访问者。</span></div>
+  </section>
+
+  <!-- 到期筛选 -->
+  <section id="expiry">
+    <div class="sec-head"><span class="num">07 / EXPIRY FILTER</span><h2>按到期时间快速筛选</h2></div>
+    <p class="lead">域名一多，最需要回答的问题就是「哪些快到期了」。概览页的四张卡片本身就是筛选器：点一下直接跳到域名列表，并且只留下对应的那批域名。</p>
+
+    <div class="card">
+      <h3 style="font-size:15px;margin-bottom:10px">三个状态的口径</h3>
+      <table>
+        <thead><tr><th>卡片</th><th>判断条件</th><th>典型用途</th></tr></thead>
+        <tbody>
+          <tr><td><b>全部</b></td><td>不做过滤</td><td>回到完整资产视图</td></tr>
+          <tr><td><b>正常</b></td><td>剩余天数 &gt; 30</td><td>确认资产池规模，排查是否漏登</td></tr>
+          <tr><td><b>临到期</b></td><td>0 ≤ 剩余天数 ≤ 30</td><td>本月续费清单，逐条点「已续期」</td></tr>
+          <tr><td><b>已到期</b></td><td>剩余天数 &lt; 0</td><td>抢救赎回期域名，或标记为已停用</td></tr>
+        </tbody>
+      </table>
+      <div class="note info" style="margin-top:14px"><b>口径一致性</b><span>概览卡片、列表工具栏的「到期状态」下拉、以及 CSV 导出使用同一套判断，不会出现「卡片说 3 个、点进去只有 2 个」的情况。剩余天数按 <code>到期日 − 今天</code> 的整天数计算。</span></div>
+    </div>
+
+    <div class="shot-row" style="margin-top:16px">
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-expiry-cards.png" alt="概览页四张可点击的到期状态卡片">
+          <figcaption>概览页：每张卡显示实时数量，鼠标悬停有高亮反馈，点击即筛选。</figcaption>
+        </figure>
+      </div>
+      <div class="card">
+        <figure style="margin:0">
+          <img class="shot" src="guide-images/domain-pilot-expiry-filtered.png" alt="点击已到期卡片后的筛选结果">
+          <figcaption>点「已到期」后自动切到域名页，标题栏显示当前筛选，工具栏下拉同步为「已到期」。</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">两种操作路径</h3>
+      <div class="flow">
+        <div class="flow-item"><div class="idx">路径 A</div><h4>从概览点卡片</h4><p>适合每天巡一遍：先看哪张卡数字异常，再点进去处理。</p></div>
+        <div class="flow-item"><div class="idx">路径 B</div><h4>在列表选下拉</h4><p>适合已经停在域名页时切换；可与搜索、DNS 服务商筛选叠加使用。</p></div>
+        <div class="flow-item"><div class="idx">组合筛选</div><h4>叠加关键字</h4><p>例如「临到期 + DNSPod + 关键字 pua」，快速定位某个业务线的续费项。</p></div>
+      </div>
+      <div class="note tip" style="margin-top:14px"><b>命令行也能筛</b><span>API 支持 <code>GET /api/domains?expiry=soon</code>，取值 <code>normal</code> / <code>soon</code> / <code>expired</code>，可配合 <code>q</code>、<code>dns</code>、<code>sort</code> 组合，方便接监控脚本。</span></div>
+    </div>
+  </section>
+
+  <!-- 排错 -->
+  <section id="faq">
+    <div class="sec-head"><span class="num">08 / TROUBLESHOOTING</span><h2>常见问题排查</h2></div>
+    <div class="card">
+      <table>
+        <thead><tr><th style="width:28%">现象</th><th>原因与处理</th></tr></thead>
+        <tbody>
+          <tr><td>打开页面显示「请先登录」</td><td>会话已过期（7 天）或密钥变更。重新输入 <code>ADMIN_PASSWORD</code> 登录即可。</td></tr>
+          <tr><td>提示「管理员密码未配置」</td><td>没有设置 <code>ADMIN_PASSWORD</code> / <code>SESSION_SECRET</code>。执行 <code>wrangler secret put</code> 后重新部署。</td></tr>
+          <tr><td>列表为空或报 no such table</td><td>D1 未初始化。执行 <code>wrangler d1 execute domain-pilot-db --remote --file=./schema.sql</code>，并检查 <code>database_id</code> 是否填对。</td></tr>
+          <tr><td>自动导入显示 RDAP 失败</td><td>该 TLD 没有公开 RDAP 服务，或网络临时不可用。稍后重试；仍失败则手动录入。</td></tr>
+          <tr><td>解析记录为空</td><td>自动模式会依次尝试 Cloudflare、DNSPod、阿里云 API，再回退公共 DoH；若仍为空，说明域名未在这些平台或未配置对应凭证，且没有公开 DNS 记录。</td></tr>
+          <tr><td>指定 DNSPod 后提示未配置凭证</td><td>需要先设置 <code>DNSPOD_SECRET_ID</code> 与 <code>DNSPOD_SECRET_KEY</code>，且密钥要有 <code>DescribeRecordList</code> 只读权限。阿里云同理。</td></tr>
+          <tr><td>提示 <code>AuthFailure.SignatureFailure</code></td><td>腾讯云的密钥抄错或已禁用。到 CAM 控制台确认子用户状态，重新生成 SecretKey 后 <code>wrangler secret put DNSPOD_SECRET_KEY</code>。</td></tr>
+          <tr><td>提示 <code>SignatureDoesNotMatch</code></td><td>阿里云 AccessKey 与 Secret 不匹配，或账号开启了 AccessKey 轮换。重新创建并同时更新两个 Secret。</td></tr>
+          <tr><td>提示 <code>DomainNotFound</code> / 域名不在账号下</td><td>该域名确实不在这家平台。把「解析数据源」改回自动，或换到对应的平台再查。</td></tr>
+          <tr><td>卡片数字与列表条数不一致</td><td>先刷新页面；若仍不一致，说明筛选条件叠加了搜索结果。清空搜索框与 DNS 下拉即可。</td></tr>
+          <tr><td>提示「未在当前账户找到 Zone」</td><td>这是正常回退信息，系统已自动改用公共 DoH。只有需要读取代理状态时，才需要检查 Token 权限与 Zone 列表。</td></tr>
+          <tr><td>设置保存失败并提示 1.5 MB</td><td>图片压缩后仍超过限制。换一张更简单的图片，或改用 JPEG 格式。</td></tr>
+          <tr><td>本地测试无法访问 RDAP</td><td>部分 Windows 环境 IPv6 解析超时。项目脚本已带 <code>--dns-result-order=ipv4first</code>，请用 <code>npm run dev</code> 启动。</td></tr>
+          <tr><td>写入被拒绝 403</td><td>跨站来源校验触发。请从部署后的域名页面操作，不要在其他站点 iframe 嵌入后提交。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 速查 -->
+  <section id="cheat">
+    <div class="sec-head"><span class="num">09 / CHEAT SHEET</span><h2>命令速查</h2></div>
+    <div style="display:grid;gap:16px">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px">线上运维</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>wrangler tail                       # 实时日志
+wrangler d1 execute domain-pilot-db --remote --command="SELECT count(*) FROM domains;"
+wrangler secret put ADMIN_PASSWORD  # 轮换密码
+wrangler secret put DNSPOD_SECRET_ID
+wrangler secret put DNSPOD_SECRET_KEY
+wrangler secret put ALIYUN_ACCESS_KEY_ID
+wrangler secret put ALIYUN_ACCESS_KEY_SECRET
+wrangler d1 execute domain-pilot-db --remote --file=./migration-003-settings.sql
+wrangler deploy                     # 重新发布</code></pre>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px">本地开发</h3>
+        <div class="code-wrap">
+          <button class="copy">复制</button>
+          <pre><code>npm run dev          # http://localhost:8787
+node smoke-test.mjs  # 38 项 API 测试
+wrangler d1 execute domain-pilot-db --local --file=./schema.sql</code></pre>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:15px;margin-bottom:10px">API 速查（需登录 Cookie）</h3>
+      <div class="code-wrap">
+        <button class="copy">复制</button>
+        <pre><code># 已到期域名
+curl -b cookies.txt "https://你的域名/api/domains?expiry=expired"
+
+# 临到期 + 指定 DNS 服务商 + 关键字
+curl -b cookies.txt "https://你的域名/api/domains?expiry=soon&dns=DNSPod&q=pua"
+
+# 只查 DNSPod 的解析记录，不写入
+curl -b cookies.txt -X POST "https://你的域名/api/import/lookup" \
+  -H "Content-Type: application/json" \
+  -d '{"domain":"example.com","provider":"dnspod"}'</code></pre>
+      </div>
+    </div>
+    <div class="note tip" style="margin-top:16px"><b>提示</b><span>轮换 <code>ADMIN_PASSWORD</code> 或 <code>SESSION_SECRET</code> 会让所有旧会话立即失效；这是安全设计，不是故障。所有代码块右上角都有「复制」按钮。</span></div>
+  </section>
+</div>
+
+<footer>
+  Domain Pilot · 基于 Cloudflare Workers + D1 · 自动生成于 2026-12-12
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const code = button.parentElement.querySelector('code');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        const old = button.textContent;
+        button.textContent = '已复制 ✓';
+        setTimeout(() => { button.textContent = old; }, 1600);
+      } catch {
+        button.textContent = '复制失败';
+      }
+    });
+  });
+</script>
+</body>
+</html>
